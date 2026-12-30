@@ -5,9 +5,9 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
 ---
 
 ## Phase 0 — Monorepo & Tooling Bootstrap
-- [ ] **0.1 Flutter client bootstrap (`client/`)**: Run `flutter create`, configure dependencies (`drift` / `sqflite_sqlcipher`, `flutter_secure_storage`, `uuid`, `intl`, `flutter_local_notifications`, `fl_chart`, `http`/`dio`), set up `lib/{app,presentation,application,infrastructure}/` folder structure.
+- [x] **0.1 Flutter client bootstrap (`client/`)**: Run `flutter create`, configure dependencies (`drift` / `sqflite_sqlcipher`, `flutter_secure_storage`, `uuid`, `intl`, `flutter_local_notifications`, `fl_chart`, `http`/`dio`), set up `lib/{app,presentation,application,infrastructure}/` folder structure.
 - [x] **0.2 Spring Boot server bootstrap (`server/`)**: Initialize Maven Java 21 Spring Boot project (`web`, `security`, `jdbc`/`jpa`, `postgresql`, `flyway`, `validation`, `jwt`, `argon2`/BouncyCastle), add `application.yml` with `dev` profile, verify connection to `docker compose up -d` PostgreSQL 16.
-- [ ] **0.3 CI / local smoke checks**: Verify `flutter analyze`, `flutter test`, and `mvn test` all pass on empty skeletons.
+- [x] **0.3 CI / local smoke checks**: Verify `flutter analyze`, `flutter test`, and `mvn test` all pass on empty skeletons.
 
 **Acceptance:** Both `client/` and `server/` build and pass tests cleanly on a fresh checkout.
 
