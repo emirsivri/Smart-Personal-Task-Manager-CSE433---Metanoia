@@ -1,0 +1,80 @@
+# === Secrets & Environment ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+
+# === Local Databases ===
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# === Flutter / Dart (client/) ===
+client/.dart_tool/
+client/.flutter-plugins
+client/.flutter-plugins-dependencies
+client/.packages
+client/.pub-cache/
+client/.pub/
+client/build/
+client/coverage/
+client/**/*.g.dart
+client/**/*.freezed.dart
+client/android/.gradle/
+client/android/local.properties
+client/android/captures/
+client/android/gradlew
+client/android/gradlew.bat
+client/ios/Pods/
+client/ios/.symlinks/
+client/ios/Flutter/Generated.xcconfig
+client/ios/Flutter/flutter_export_environment.sh
+client/macos/Pods/
+client/macos/Flutter/ephemeral/
+client/windows/flutter/ephemeral/
+client/linux/flutter/ephemeral/
+
+# === Java / Spring Boot (server/) ===
+server/target/
+server/build/
+server/.gradle/
+server/out/
+*.class
+*.jar
+*.war
+*.ear
+!server/gradle/wrapper/gradle-wrapper.jar
+!server/.mvn/wrapper/maven-wrapper.jar
+
+# === IDEs & Editors ===
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.classpath
+.project
+.settings/
+
+# === Claude Code local overrides ===
+.claude/settings.local.json
+CLAUDE.local.md
+
+# === OS & Misc ===
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.swp
+~$*
