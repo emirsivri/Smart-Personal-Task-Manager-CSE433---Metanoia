@@ -1,0 +1,10 @@
+# Local development against the PostgreSQL container in docker-compose.yml.
+# Values come from environment variables or the repository-root .env file (see .env.example).
+# Database defaults mirror docker-compose.yml.
+spring:
+  config:
+    import: "optional:file:../.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:sptm}
+    username: ${POSTGRES_USER:sptm_user}
+    password: ${POSTGRES_PASSWORD:sptm_dev_password}

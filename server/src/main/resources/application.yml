@@ -1,0 +1,24 @@
+# Settings shared by all profiles. Outside dev, supply the database through SPRING_DATASOURCE_* variables.
+spring:
+  application:
+    name: sptm-sync-server
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+# Secrets deliberately have no default value.
+sptm:
+  jwt:
+    secret: ${SPTM_JWT_SECRET}
+    access-ttl-minutes: ${SPTM_JWT_ACCESS_TTL_MINUTES:15}
+    refresh-ttl-days: ${SPTM_JWT_REFRESH_TTL_DAYS:30}
+  encryption:
+    master-key-base64: ${SPTM_MASTER_KEY_BASE64}
+  google:
+    client-id: ${SPTM_GOOGLE_CLIENT_ID:}

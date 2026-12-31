@@ -1,0 +1,48 @@
+name: sptm_client
+description: "Smart Personal Task Manager: offline-first client combining Covey's 4 quadrants with GTD."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_icons: ^1.0.8
+
+  # LocalStorage: encrypted SQLite (see the hooks section below for SQLCipher)
+  drift: ^2.36.0
+  sqlite3: ^3.9.5
+  path: ^1.9.1
+  path_provider: ^2.1.7
+
+  # PlatformServices
+  flutter_secure_storage: ^11.2.0
+  flutter_local_notifications: ^23.2.0
+
+  # CloudSync
+  http: ^1.7.0
+
+  # Shared utilities and charts
+  uuid: ^4.7.0
+  intl: ^0.20.3
+  fl_chart: ^1.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.36.0
+  build_runner: ^2.17.2
+
+# Bundles SQLCipher 4 instead of plain SQLite on every native platform.
+# Replaces sqlcipher_flutter_libs, which is end-of-life.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher4
+
+flutter:
+  uses-material-design: true
