@@ -28,7 +28,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
   - `TaskManager` facade, `Task`, `Subtask`, `ChecklistItem`, `TaskFilter`, `TaskStatus`, `Priority`, `TaskChangedListener` observer.
   - Enforce: XOR linkage (Mission OR FocusArea), Task state machine, Completed-only irreversible Archive.
   - Unit tests for UC-2 happy path + alternative flows 1a, 1b, 1c, 5a + state machine transitions.
-- [ ] **1.4 `Prioritization` (FR-3 / UC-3)**:
+- [x] **1.4 `Prioritization` (FR-3 / UC-3)**:
   - `PrioritizationService` facade, `CoveyClassifier` (Strategy interface + default implementation), `ClassificationSuggestion`, `CoveyQuadrant`.
   - Enforce: `< 3 days` urgency rule, `High/Medium` importance rule, suggestion never mutates task until accepted/overridden, unclassified tasks excluded from `getQuadrantView()`.
   - Unit tests for all 4 quadrants, null dueDate, accept vs reject vs ignore.
