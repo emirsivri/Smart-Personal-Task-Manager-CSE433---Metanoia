@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Outbox and sync payloads use the shared SQL column names.
+          use_sql_column_name_as_json_key: true

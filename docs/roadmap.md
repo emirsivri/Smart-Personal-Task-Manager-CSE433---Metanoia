@@ -16,7 +16,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
 ## Phase 1 — Core Offline-First MVP (RAD High Priority: FR-1, FR-2, FR-3)
 *Goal: Fully working offline desktop/mobile app with encrypted local DB, Mission Statement, Tasks, and Covey Matrix.*
 
-- [ ] **1.1 `LocalStorage` & `PlatformServices` core**:
+- [x] **1.1 `LocalStorage` & `PlatformServices` core**:
   - Implement `SecureKeyStore` (with in-memory fake for unit tests).
   - Implement `LocalDatabase` (SQLite + SQLCipher, WAL mode, versioned migration v1 matching `docs/spec/database-schema.md`).
   - Implement `ChangeLog` (atomic outbox recording inside DB transactions) and generic `Repository<T>` + concrete repositories for Mission, FocusArea, Task, Subtask, ChecklistItem.
