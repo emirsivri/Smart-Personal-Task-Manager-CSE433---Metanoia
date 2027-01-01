@@ -24,7 +24,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
   - `MissionManager` facade, `MissionStatement`, `MissionStatementVersion`, `FocusArea`.
   - Enforce: non-empty text, immutable version history, `FocusArea` delete guard when active tasks exist.
   - Unit tests for UC-1 happy path + alternative flows 2a, 3a, 4a.
-- [ ] **1.3 `TaskManagement` (FR-2 / UC-2)**:
+- [x] **1.3 `TaskManagement` (FR-2 / UC-2)**:
   - `TaskManager` facade, `Task`, `Subtask`, `ChecklistItem`, `TaskFilter`, `TaskStatus`, `Priority`, `TaskChangedListener` observer.
   - Enforce: XOR linkage (Mission OR FocusArea), Task state machine, Completed-only irreversible Archive.
   - Unit tests for UC-2 happy path + alternative flows 1a, 1b, 1c, 5a + state machine transitions.
