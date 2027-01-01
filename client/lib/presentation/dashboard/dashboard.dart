@@ -5,3 +5,4 @@
 library;
 
 export 'dashboard_view.dart';
+export 'sync_status_card.dart';

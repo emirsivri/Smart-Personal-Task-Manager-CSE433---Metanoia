@@ -9,7 +9,7 @@ const localUserEmail = 'local@sptm.invalid';
 /// account on first use, so that the app works offline without registering.
 ///
 /// The placeholder account is not written to the outbox: the server must never
-/// receive it. `AccountManagement` replaces it at the first login.
+/// receive it. `migrateLocalUserToAccount` replaces it at the first login.
 Future<String> ensureLocalUser(
   LocalDatabase database, {
   DateTime Function() clock = DateTime.now,

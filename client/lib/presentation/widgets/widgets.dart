@@ -15,4 +15,5 @@ export 'label_badge.dart';
 export 'labels.dart';
 export 'loaded_state.dart';
 export 'mission_banner.dart';
+export 'refresh_scope.dart';
 export 'section_title.dart';

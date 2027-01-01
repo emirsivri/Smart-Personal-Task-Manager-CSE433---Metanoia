@@ -2,8 +2,10 @@ import 'package:drift/drift.dart';
 import 'package:sptm_client/infrastructure/local_storage/change_log.dart';
 import 'package:sptm_client/infrastructure/local_storage/local_database.dart';
 import 'package:sptm_client/infrastructure/local_storage/local_user.dart';
+import 'package:sptm_client/infrastructure/local_storage/user_data.dart'
+    as user_data;
 
-/// Reads user accounts and stores their Weekly Review settings.
+/// Stores whose data this device holds, and their Weekly Review settings.
 class UserAccountRepository {
   UserAccountRepository(
     this._database,
@@ -20,6 +22,30 @@ class UserAccountRepository {
       (_database.select(_database.userAccounts)
             ..where((row) => row.id.equals(id) & row.deleted.equals(false)))
           .getSingleOrNull();
+
+  /// Returns the owner of the data on this device, which is a placeholder until
+  /// the first login.
+  Future<UserAccountRecord> getOwner() async {
+    final id = await ensureLocalUser(_database, clock: _clock);
+    return (await findById(id))!;
+  }
+
+  /// See [user_data.migrateLocalUserToAccount].
+  Future<void> migrateLocalUserToAccount({
+    required String id,
+    required String name,
+    required String email,
+    required String authProvider,
+  }) => user_data.migrateLocalUserToAccount(
+    _database,
+    id: id,
+    name: name,
+    email: email,
+    authProvider: authProvider,
+  );
+
+  /// See [user_data.wipeUserData].
+  Future<void> wipeUserData() => user_data.wipeUserData(_database);
 
   /// Changes the settings that are not null and returns the stored account.
   ///

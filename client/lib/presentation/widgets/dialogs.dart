@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/account_management/account_management.dart';
 import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
@@ -10,7 +11,8 @@ import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 /// to throw are reported as well.
 String describeError(Object error, StackTrace stackTrace) {
   switch (error) {
-    case MissionException(:final message) ||
+    case AuthException(:final message) ||
+        MissionException(:final message) ||
         GtdException(:final message) ||
         ProgressException(:final message) ||
         WeeklyReviewException(:final message) ||

@@ -20,6 +20,7 @@ void main() {
         file: File(p.join(directory.path, 'sptm.db')),
         keyStore: keyStore,
       ),
+      keyStore: keyStore,
     );
 
     final first = await start();

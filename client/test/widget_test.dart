@@ -19,7 +19,7 @@ void main() {
     expect(app.title, 'Smart Personal Task Manager');
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    opening.complete(AppServices.forDatabase(LocalDatabase.inMemory()));
+    opening.complete(openOfflineServices());
     await tester.pumpAndSettle();
 
     expect(find.text('Create your Mission Statement'), findsOneWidget);
@@ -33,7 +33,7 @@ void main() {
     await tester.pumpWidget(
       SptmApp(
         openServices: () async => isReadable
-            ? AppServices.forDatabase(LocalDatabase.inMemory())
+            ? openOfflineServices()
             : throw const LocalDatabaseUnavailableException('Wrong key.'),
       ),
     );

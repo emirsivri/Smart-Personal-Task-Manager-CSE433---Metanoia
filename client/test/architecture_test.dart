@@ -22,6 +22,42 @@ Map<String, Set<String>> _librariesUsedIn(String directory) {
 }
 
 void main() {
+  test('only AccountManagement and the composition root use CloudSync', () {
+    const allowed = [
+      'lib/app/',
+      'lib/application/account_management/',
+      'lib/infrastructure/cloud_sync/',
+    ];
+    final used = _librariesUsedIn('lib');
+
+    final users = {
+      for (final MapEntry(key: file, value: references) in used.entries)
+        if (references.any((reference) => reference.contains('cloud_sync')))
+          file.replaceAll(r'\', '/'),
+    };
+
+    expect(users, isNotEmpty);
+    expect(
+      users.where((file) => !allowed.any(file.startsWith)),
+      isEmpty,
+      reason: 'SDD 3.2',
+    );
+  });
+
+  test('LoginView only knows AuthService', () {
+    final used = _librariesUsedIn('lib/presentation/auth');
+
+    final facades = {
+      for (final references in used.values)
+        for (final reference in references)
+          if (reference.contains('/application/')) reference,
+    };
+
+    expect(facades, {
+      'package:sptm_client/application/account_management/account_management.dart',
+    });
+  });
+
   const forbidden = {
     'lib/presentation': [
       '/infrastructure/',

@@ -6,6 +6,7 @@ import 'package:sptm_client/application/progress_tracking/progress_tracking.dart
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 import 'package:sptm_client/presentation/widgets/dialogs.dart';
+import 'package:sptm_client/presentation/widgets/refresh_scope.dart';
 
 /// State of a widget that shows [D], which it gets from the facades.
 ///
@@ -19,6 +20,7 @@ abstract class LoadedState<W extends StatefulWidget, D> extends State<W>
   D? _data;
   String? _error;
   var _latestRequest = 0;
+  int? _revision;
 
   Future<D> load();
 
@@ -44,7 +46,17 @@ abstract class LoadedState<W extends StatefulWidget, D> extends State<W>
     observedGtd?.subscribe(this);
     observedProgress?.subscribe(this);
     observedReview?.subscribe(this);
-    unawaited(reload());
+  }
+
+  /// Also called once after [initState].
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final revision = RefreshScope.of(context);
+    if (revision != _revision) {
+      _revision = revision;
+      unawaited(reload());
+    }
   }
 
   @override

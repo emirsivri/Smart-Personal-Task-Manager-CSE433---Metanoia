@@ -49,6 +49,18 @@ class MissionRepository
             ..orderBy([(row) => OrderingTerm.asc(row.versionNo)]))
           .get();
 
+  /// Returns the highest version number, including deleted versions, or 0.
+  ///
+  /// After synchronizing, it can be higher than that of the current version.
+  Future<int> findMaxVersionNo(String missionStatementId) async {
+    final versions = database.missionStatementVersions;
+    final highest = versions.versionNo.max();
+    final query = database.selectOnly(versions)
+      ..addColumns([highest])
+      ..where(versions.missionStatementId.equals(missionStatementId));
+    return (await query.getSingle()).read(highest) ?? 0;
+  }
+
   /// Deletes the statement together with its version history.
   @override
   Future<void> delete(String id) => inTransaction(() async {

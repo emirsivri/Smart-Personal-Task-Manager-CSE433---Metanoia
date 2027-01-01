@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/app/app_services.dart';
 import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
+import 'package:sptm_client/presentation/auth/auth.dart';
 import 'package:sptm_client/presentation/covey/covey.dart';
 import 'package:sptm_client/presentation/dashboard/dashboard.dart';
 import 'package:sptm_client/presentation/inbox/inbox.dart';
@@ -57,6 +58,13 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
   void initState() {
     super.initState();
     widget.services.gtdService.subscribe(this);
+  }
+
+  /// Also called once after [initState].
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    RefreshScope.of(context);
     unawaited(_countInbox());
   }
 
@@ -146,6 +154,7 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
       :gtdService,
       :progressService,
       :weeklyReviewService,
+      :authService,
     ) = widget.services;
     return switch (_destination) {
       _Destination.dashboard => DashboardView(
@@ -153,6 +162,7 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
         taskManager: taskManager,
         gtdService: gtdService,
         weeklyReviewService: weeklyReviewService,
+        authService: authService,
         onStartReview: _startReview,
         onOpenTask: _openTask,
         onOpenMission: () => _goTo(_Destination.missionStatement),
@@ -256,7 +266,8 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
               tooltip: 'New Task',
               icon: const Icon(Icons.add),
             ),
-          SizedBox(width: isWide ? 16 : 8),
+          AccountMenu(authService: widget.services.authService),
+          SizedBox(width: isWide ? 8 : 0),
         ],
       ),
       drawer: isWide
