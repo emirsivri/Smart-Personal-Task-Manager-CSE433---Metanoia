@@ -143,9 +143,9 @@ class AuthControllerIntegrationTest {
     void accessTokensOpenTheOtherEndpoints() throws Exception {
         String accessToken = register().text("accessToken");
 
-        // There is no such endpoint yet, but the request gets past the security rules.
-        assertThat(post("/sync/push", Map.of()).status()).isEqualTo(401);
-        assertError(post("/sync/push", Map.of(), accessToken), 404, "NOT_FOUND");
+        // There is no such endpoint, but the request gets past the security rules.
+        assertThat(post("/sync/unknown", Map.of()).status()).isEqualTo(401);
+        assertError(post("/sync/unknown", Map.of(), accessToken), 404, "NOT_FOUND");
     }
 
     @Test

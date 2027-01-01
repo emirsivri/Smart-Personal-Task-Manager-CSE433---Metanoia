@@ -7,10 +7,13 @@ import com.metanoia.sptm.identity.GoogleUnavailableException;
 import com.metanoia.sptm.identity.InvalidCredentialsException;
 import com.metanoia.sptm.identity.InvalidRegistrationException;
 import com.metanoia.sptm.identity.InvalidTokenException;
+import com.metanoia.sptm.sync.InvalidSyncRequestException;
+import com.metanoia.sptm.sync.RecordAccessDeniedException;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -65,6 +68,23 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ResponseEntity<Object> handle(GoogleUnavailableException e) {
         return respond(HttpStatus.SERVICE_UNAVAILABLE, "GOOGLE_UNAVAILABLE", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> handle(InvalidSyncRequestException e) {
+        return respond(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> handle(RecordAccessDeniedException e) {
+        return respond(HttpStatus.FORBIDDEN, "FORBIDDEN", e.getMessage());
+    }
+
+    /** The message of the exception contains values of the record. */
+    @ExceptionHandler
+    ResponseEntity<Object> handle(DataIntegrityViolationException e) {
+        log.debug("The database rejected a request", e);
+        return respond(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "The data violates a rule of the database");
     }
 
     @ExceptionHandler

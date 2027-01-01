@@ -58,6 +58,16 @@ public class PostgresRecordStore {
     }
 
     /**
+     * Makes other transactions wait that lock the same user or call {@link #nextVersion} for them, until this
+     * transaction ends. What is read afterwards cannot be changed by them anymore.
+     *
+     * @throws EmptyResultDataAccessException if there is no such user
+     */
+    public void lockOwner(UUID userId) {
+        requireLong("SELECT sync_version FROM user_account WHERE id = :ownerId FOR UPDATE", userId);
+    }
+
+    /**
      * Returns the last version that was given to a record of the user.
      *
      * @throws EmptyResultDataAccessException if there is no such user
@@ -144,6 +154,32 @@ public class PostgresRecordStore {
                         (row, rowNumber) -> toRecord(table, ownerId, dataKey.get(), row))
                 .stream()
                 .findFirst();
+    }
+
+    /** Whether the Mission Statement has a version, deleted or not, with this {@code version_no}. */
+    public boolean hasMissionVersionNo(UUID ownerId, UUID missionStatementId, int versionNo) {
+        return jdbc.queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM mission_statement_version
+                    WHERE owner_id = :ownerId AND mission_statement_id = :missionStatementId
+                        AND version_no = :versionNo)
+                """,
+                new MapSqlParameterSource("ownerId", ownerId)
+                        .addValue("missionStatementId", missionStatementId)
+                        .addValue("versionNo", versionNo),
+                Boolean.class);
+    }
+
+    /** Returns the highest {@code version_no} of the Mission Statement, including deleted versions, or 0. */
+    public int findMaxMissionVersionNo(UUID ownerId, UUID missionStatementId) {
+        return jdbc.queryForObject(
+                """
+                SELECT COALESCE(MAX(version_no), 0) FROM mission_statement_version
+                WHERE owner_id = :ownerId AND mission_statement_id = :missionStatementId
+                """,
+                new MapSqlParameterSource("ownerId", ownerId).addValue("missionStatementId", missionStatementId),
+                Integer.class);
     }
 
     private long requireLong(String sql, UUID ownerId) {
