@@ -68,7 +68,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
   - Flyway SQL schema matching `docs/spec/database-schema.md` (including CHECK constraints, `refresh_token`, `processed_change`).
   - `KeyProvider` interface (`DevLocalKeyProvider` + Cloud KMS stub) and AES-256-GCM column encryption service for all sensitive text fields.
   - `PostgresRecordStore` with strict `owner_id` scoping.
-- [ ] **3.2 Server Identity & Auth (`IdentityService`, `ServerAPI::AuthController`)**:
+- [x] **3.2 Server Identity & Auth (`IdentityService`, `ServerAPI::AuthController`)**:
   - `/auth/register`, `/auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout`.
   - Argon2id password hashing, 5-attempt/15-min lockout, 15-min JWT + 30-day rotating hashed refresh token, `GoogleIdentityVerifier`.
   - Integration tests (Spring MockMvc / Testcontainers or local Postgres).

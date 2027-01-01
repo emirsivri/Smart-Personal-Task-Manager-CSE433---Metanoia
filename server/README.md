@@ -31,7 +31,12 @@ Any other local PostgreSQL works too, if it has the database and login from `.en
 mvn test
 ```
 
-`PostgresRecordStoreIntegrationTest` needs the local database. It applies the migrations to it and leaves no rows behind. All other tests run without PostgreSQL.
+The `*IntegrationTest` classes need the local database. They apply the migrations to it and leave no rows behind. All other tests run without PostgreSQL.
+
+## Sign-in
+`/auth/*` is described in `../docs/spec/api-and-sync.md`. Errors have the form `{ "error": "ACCOUNT_LOCKED", "message": "..." }`.
+
+`SPTM_JWT_SECRET` must be at least 32 bytes long. Without `SPTM_GOOGLE_CLIENT_ID`, `/auth/google` answers with 503.
 
 ## Encryption Keys
 `DevLocalKeyProvider` wraps the data keys of the users with `SPTM_MASTER_KEY_BASE64`. If that key changes, existing accounts can no longer be decrypted. The `prod` profile uses `CloudKmsKeyProvider` instead, which is only a placeholder so far.

@@ -59,6 +59,48 @@ public class UserAccountStore {
         return find("email = :value", normalize(email));
     }
 
+    /**
+     * Counts a failed login. An expired lock is removed, and counting starts again at 1.
+     *
+     * @return the number of failed logins so far
+     */
+    public int recordFailedLogin(UUID id, Instant now) {
+        Integer attempts = jdbc.queryForObject(
+                """
+                UPDATE user_account
+                SET failed_login_attempts = CASE WHEN locked_until <= :now THEN 1 ELSE failed_login_attempts + 1 END,
+                    locked_until = CASE WHEN locked_until <= :now THEN NULL ELSE locked_until END
+                WHERE id = :id
+                RETURNING failed_login_attempts
+                """,
+                new MapSqlParameterSource("id", id).addValue("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC)),
+                Integer.class);
+        return attempts;
+    }
+
+    public void lockUntil(UUID id, Instant lockedUntil) {
+        jdbc.update(
+                "UPDATE user_account SET locked_until = :lockedUntil WHERE id = :id",
+                new MapSqlParameterSource("id", id)
+                        .addValue("lockedUntil", OffsetDateTime.ofInstant(lockedUntil, ZoneOffset.UTC)));
+    }
+
+    /**
+     * Forgets the failed logins and an expired lock.
+     *
+     * @return false if the account is locked, possibly since a moment ago by a concurrent login
+     */
+    public boolean resetLoginFailures(UUID id, Instant now) {
+        return jdbc.update(
+                        """
+                        UPDATE user_account SET failed_login_attempts = 0, locked_until = NULL
+                        WHERE id = :id AND (locked_until IS NULL OR locked_until <= :now)
+                        """,
+                        new MapSqlParameterSource("id", id)
+                                .addValue("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC)))
+                == 1;
+    }
+
     private Optional<UserAccount> find(String condition, Object value) {
         return jdbc.query(
                         """

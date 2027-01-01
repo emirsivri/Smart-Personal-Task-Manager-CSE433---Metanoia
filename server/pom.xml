@@ -61,7 +61,13 @@
       <scope>runtime</scope>
     </dependency>
 
-    <!-- JWT access tokens (used from Phase 3) -->
+    <!-- Verifies Google ID tokens against Google's published keys -->
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-oauth2-jose</artifactId>
+    </dependency>
+
+    <!-- JWT access tokens -->
     <dependency>
       <groupId>io.jsonwebtoken</groupId>
       <artifactId>jjwt-api</artifactId>
