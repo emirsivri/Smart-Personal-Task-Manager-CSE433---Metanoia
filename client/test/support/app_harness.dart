@@ -4,6 +4,7 @@ import 'package:sptm_client/app/app.dart';
 import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
 
@@ -38,6 +39,7 @@ class AppHarness {
   MissionManager get missions => services.missionManager;
   TaskManager get tasks => services.taskManager;
   GTDService get gtd => services.gtdService;
+  ProgressService get progress => services.progressService;
   PrioritizationService get prioritization => services.prioritizationService;
 
   Future<void> tap(Finder finder) async {

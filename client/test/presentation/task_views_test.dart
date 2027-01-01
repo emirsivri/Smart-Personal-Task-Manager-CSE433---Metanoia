@@ -200,6 +200,97 @@ void main() {
       expect([for (final item in items) item.done], [true, false]);
     });
 
+    testWidgets('UC-6 3a: time is logged, corrected and deleted', (
+      tester,
+    ) async {
+      final app = await AppHarness.start(
+        tester,
+        window: phoneWindow,
+        prepare: (services) async {
+          await writeMission(services);
+          await createTask(services, 'Write report');
+        },
+      );
+      await app.goTo('Task List');
+      await app.tapText('Write report');
+      expect(find.text('Total: 0 min'), findsOneWidget);
+
+      await app.tapText('Log Time');
+      await app.tapText('Save Time');
+      expect(find.text('Enter at least one minute.'), findsOneWidget);
+      await app.enter('Hours', '2');
+      expect(find.text('Enter at least one minute.'), findsNothing);
+      await app.enter('Minutes', '15');
+      await app.tapText('Save Time');
+      expect(find.text('Total: 2 h 15 min'), findsOneWidget);
+
+      // The day can be changed for new entries.
+      await app.tapText('Log Time');
+      await app.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byIcon(Icons.event),
+        ),
+      );
+      await app.tap(find.byTooltip('Previous month'));
+      await app.tapText('1');
+      await app.tapText('OK');
+      await app.enter('Minutes', '45');
+      await app.tapText('Save Time');
+      expect(find.text('Total: 3 h'), findsOneWidget);
+      final today = DateTime.now();
+      final task = (await app.tasks.findTasks()).single;
+      var entries = await app.progress.getTimeSpentEntries(task.id);
+      expect(
+        [for (final entry in entries) entry.date],
+        [
+          DateTime.utc(today.year, today.month, today.day),
+          DateTime.utc(today.year, today.month - 1),
+        ],
+      );
+
+      await app.tap(find.byIcon(Icons.edit_outlined).first);
+      expect(find.widgetWithText(TextField, '15'), findsOneWidget);
+      await app.enter('Hours', '1');
+      await app.enter('Minutes', '0');
+      await app.tapText('Save Time');
+      expect(find.text('Total: 1 h 45 min'), findsOneWidget);
+
+      await app.tap(find.byIcon(Icons.delete_outline).first);
+      await app.tapText('Delete');
+      expect(find.text('Total: 45 min'), findsOneWidget);
+      entries = await app.progress.getTimeSpentEntries(task.id);
+      expect(entries.single.duration, const Duration(minutes: 45));
+    });
+
+    testWidgets('the time of an archived task is read-only', (tester) async {
+      final app = await AppHarness.start(
+        tester,
+        prepare: (services) async {
+          await writeMission(services);
+          final task = await createTask(
+            services,
+            'Run',
+            status: TaskStatus.completed,
+          );
+          await services.progressService.addTimeSpentEntry(
+            task.id,
+            DateTime.now(),
+            const Duration(minutes: 20),
+          );
+          await services.taskManager.archiveTask(task.id);
+        },
+      );
+      await app.goTo('Task List');
+      await app.tapText('Show Archived');
+      await app.tapText('Run');
+
+      expect(find.text('Total: 20 min'), findsOneWidget);
+      expect(find.text('Log Time'), findsNothing);
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+    });
+
     testWidgets('a task needs a Mission Statement first', (tester) async {
       final app = await AppHarness.start(tester);
       await app.tapText('New Task');

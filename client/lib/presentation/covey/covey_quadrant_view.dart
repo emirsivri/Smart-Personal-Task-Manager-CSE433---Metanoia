@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/presentation/covey/quadrant_panel.dart';
 import 'package:sptm_client/presentation/covey/task_details_panel.dart';
@@ -23,6 +24,7 @@ class CoveyQuadrantView extends StatefulWidget {
     required this.taskManager,
     required this.prioritizationService,
     required this.gtdService,
+    required this.progressService,
     required this.onOpenTask,
     required this.onOpenTaskList,
   });
@@ -31,6 +33,7 @@ class CoveyQuadrantView extends StatefulWidget {
   final TaskManager taskManager;
   final PrioritizationService prioritizationService;
   final GTDService gtdService;
+  final ProgressService progressService;
   final OpenTask onOpenTask;
   final VoidCallback onOpenTaskList;
 
@@ -76,6 +79,7 @@ class _CoveyQuadrantViewState
     taskId: taskId,
     missionManager: widget.missionManager,
     taskManager: widget.taskManager,
+    progressService: widget.progressService,
     onMove: _move,
     onOpenTask: widget.onOpenTask,
   );

@@ -1,11 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/presentation/widgets/labels.dart';
 
 /// The ChecklistItems of a task with the share of completed ones.
 class Checklist extends StatelessWidget {
-  const Checklist({super.key, required this.items, required this.onToggle});
+  const Checklist({
+    super.key,
+    required this.items,
+    required this.completion,
+    required this.onToggle,
+  });
 
   final List<ChecklistItem> items;
+
+  /// From 0 to 1.
+  final double completion;
 
   /// Null if the items cannot be changed.
   final ValueChanged<ChecklistItem>? onToggle;
@@ -15,7 +24,6 @@ class Checklist extends StatelessWidget {
     if (items.isEmpty) {
       return const Text('No checklist items.');
     }
-    final completion = items.where((item) => item.done).length / items.length;
     final onToggle = this.onToggle;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -28,7 +36,7 @@ class Checklist extends StatelessWidget {
                 child: LinearProgressIndicator(value: completion),
               ),
             ),
-            Text('${(completion * 100).round()}% complete'),
+            Text('${formatPercentage(completion)} complete'),
           ],
         ),
         for (final item in items)

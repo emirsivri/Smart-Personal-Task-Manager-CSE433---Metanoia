@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 
 /// Opens the form for the given task, or for a new one. Completes when the form
@@ -34,11 +35,36 @@ extension CoveyQuadrantLabel on CoveyQuadrant {
   String get shortLabel => sqlName;
 }
 
+extension ReportPeriodLabel on ReportPeriod {
+  String get label => switch (this) {
+    ReportPeriod.day => 'Day',
+    ReportPeriod.week => 'Week',
+    ReportPeriod.month => 'Month',
+  };
+}
+
+/// Formats an instant as the day on which it falls for the user.
 String formatDate(DateTime date) =>
     DateFormat('d MMM y').format(date.toLocal());
 
 String formatDateTime(DateTime date) =>
     DateFormat('d MMM y, HH:mm').format(date.toLocal());
+
+/// Formats a calendar day, which does not depend on a time zone.
+String formatDay(DateTime day) => DateFormat('d MMM y').format(day);
+
+/// Such as `2 h 15 min`, `2 h` or `0 min`.
+String formatDuration(Duration duration) {
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes.remainder(60);
+  return [
+    if (hours > 0) '$hours h',
+    if (minutes > 0 || hours == 0) '$minutes min',
+  ].join(' ');
+}
+
+/// Formats a share from 0 to 1.
+String formatPercentage(double share) => '${(share * 100).round()}%';
 
 /// Names what [task] is linked to.
 String linkLabel(Task task, List<FocusArea> focusAreas) {

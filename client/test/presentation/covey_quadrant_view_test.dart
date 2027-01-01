@@ -53,6 +53,18 @@ void main() {
       expect(find.text('TASK DETAILS'), findsOneWidget);
       expect(find.text('0% complete'), findsOneWidget);
 
+      expect(find.text('0 min'), findsOneWidget);
+      final task = (await app.tasks.findTasks()).firstWhere(
+        (task) => task.title == 'Run',
+      );
+      await app.progress.addTimeSpentEntry(
+        task.id,
+        DateTime.now(),
+        const Duration(hours: 2, minutes: 15),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 h 15 min'), findsOneWidget);
+
       await app.tapText('Shoes');
       expect(find.text('100% complete'), findsOneWidget);
 

@@ -86,6 +86,8 @@ void main() {
       expect(find.text('Search tasks'), findsOneWidget);
       await app.goTo('Covey View');
       expect(find.text('Q1: Urgent and Important'), findsOneWidget);
+      await app.goTo('Reports');
+      expect(find.text('Overall mission'), findsOneWidget);
       await app.goTo('Mission Statement');
       expect(find.text('Version history'), findsOneWidget);
       await app.goTo('Dashboard');

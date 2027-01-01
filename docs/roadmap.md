@@ -48,7 +48,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
   - `GTDService` facade, `InboxItem`, `Context`, `InboxRepository`, `ContextRepository`.
   - Single-field quick capture, convert InboxItem to Task, delete non-actionable items, custom Context creation (unique per user), Next Actions filtering (excluding Deferred/Completed/Archived).
   - `InboxView` + global `+ Capture` action + Dashboard Next Actions card with Context filter.
-- [ ] **2.2 `ProgressTracking` (FR-6, FR-7 / UC-6)**:
+- [x] **2.2 `ProgressTracking` (FR-6, FR-7 / UC-6)**:
   - `ProgressService` facade, `TimeSpentEntry`, `ProgressCalculator`, `ReportGenerator`, `ProgressReport`.
   - Subscribe to `TaskManager` via `TaskChangedListener` (Observer).
   - Enforce `durationMinutes > 0`, checklist completion %, Focus Area & Mission progress (including archived completed tasks), Day/Week/Month reports.

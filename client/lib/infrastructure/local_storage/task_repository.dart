@@ -61,12 +61,13 @@ class TaskRepository
     }
   }
 
-  /// Deletes the task together with its subtasks, checklist items and
-  /// links to contexts.
+  /// Deletes the task together with its subtasks, checklist items, time
+  /// entries and links to contexts.
   @override
   Future<void> delete(String id) => inTransaction(() async {
     await tombstone(database.subtasks, (row) => row.taskId.equals(id));
     await tombstone(database.checklistItems, (row) => row.taskId.equals(id));
+    await tombstone(database.timeSpentEntries, (row) => row.taskId.equals(id));
     await _contextLinks.unassignAll(id);
     await super.delete(id);
   });

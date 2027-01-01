@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/presentation/widgets/dialogs.dart';
 
@@ -9,7 +10,10 @@ import 'package:sptm_client/presentation/widgets/dialogs.dart';
 ///
 /// While reloading, the previous data stays visible.
 abstract class LoadedState<W extends StatefulWidget, D> extends State<W>
-    implements TaskChangedListener, GtdChangedListener {
+    implements
+        TaskChangedListener,
+        GtdChangedListener,
+        ProgressChangedListener {
   D? _data;
   String? _error;
   var _latestRequest = 0;
@@ -24,11 +28,16 @@ abstract class LoadedState<W extends StatefulWidget, D> extends State<W>
   /// The data is reloaded whenever this service announces a change.
   GTDService? get observedGtd => null;
 
+  /// The data is reloaded whenever this service announces a change, which it
+  /// also does for tasks.
+  ProgressService? get observedProgress => null;
+
   @override
   void initState() {
     super.initState();
     observedTasks?.subscribe(this);
     observedGtd?.subscribe(this);
+    observedProgress?.subscribe(this);
     unawaited(reload());
   }
 
@@ -36,6 +45,7 @@ abstract class LoadedState<W extends StatefulWidget, D> extends State<W>
   void dispose() {
     observedTasks?.unsubscribe(this);
     observedGtd?.unsubscribe(this);
+    observedProgress?.unsubscribe(this);
     super.dispose();
   }
 
@@ -44,6 +54,9 @@ abstract class LoadedState<W extends StatefulWidget, D> extends State<W>
 
   @override
   void onGtdChanged() => unawaited(reload());
+
+  @override
+  void onProgressChanged() => unawaited(reload());
 
   Future<void> reload() async {
     final request = ++_latestRequest;

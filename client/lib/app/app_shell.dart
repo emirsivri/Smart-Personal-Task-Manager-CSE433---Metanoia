@@ -7,6 +7,7 @@ import 'package:sptm_client/presentation/covey/covey.dart';
 import 'package:sptm_client/presentation/dashboard/dashboard.dart';
 import 'package:sptm_client/presentation/inbox/inbox.dart';
 import 'package:sptm_client/presentation/mission/mission.dart';
+import 'package:sptm_client/presentation/reports/reports.dart';
 import 'package:sptm_client/presentation/tasks/tasks.dart';
 
 enum _Destination {
@@ -14,6 +15,7 @@ enum _Destination {
   inbox('Inbox', Icons.inbox_outlined),
   taskList('Task List', Icons.checklist),
   coveyView('Covey View', Icons.grid_view),
+  reports('Reports', Icons.bar_chart_outlined),
   missionStatement('Mission Statement', Icons.flag_outlined);
 
   const _Destination(this.label, this.icon);
@@ -98,6 +100,7 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
             taskManager: widget.services.taskManager,
             prioritizationService: widget.services.prioritizationService,
             gtdService: widget.services.gtdService,
+            progressService: widget.services.progressService,
             taskId: taskId,
             inboxItem: inboxItem,
             onOpenMission: () {
@@ -114,6 +117,7 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
       :taskManager,
       :prioritizationService,
       :gtdService,
+      :progressService,
     ) = widget.services;
     return switch (_destination) {
       _Destination.dashboard => DashboardView(
@@ -143,8 +147,13 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
         taskManager: taskManager,
         prioritizationService: prioritizationService,
         gtdService: gtdService,
+        progressService: progressService,
         onOpenTask: _openTask,
         onOpenTaskList: () => _goTo(_Destination.taskList),
+      ),
+      _Destination.reports => ReportsView(
+        missionManager: missionManager,
+        progressService: progressService,
       ),
       _Destination.missionStatement => MissionStatementView(
         missionManager: missionManager,
@@ -217,6 +226,11 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
       bottomNavigationBar: isWide
           ? null
           : NavigationBar(
+              // Keeps the longest word in one piece on narrow phones.
+              labelTextStyle: WidgetStatePropertyAll(
+                Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(letterSpacing: 0),
+              ),
               selectedIndex: _destination.index,
               onDestinationSelected: (index) =>
                   _goTo(_Destination.values[index]),

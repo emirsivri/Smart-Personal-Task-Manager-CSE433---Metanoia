@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/presentation/tasks/time_spent_section.dart';
 import 'package:sptm_client/presentation/widgets/widgets.dart';
 
 /// The target of a task. A single choice between all targets makes it
@@ -15,6 +17,7 @@ typedef _TaskFormData = ({
   Task? task,
   List<Subtask> subtasks,
   List<ChecklistItem> checklistItems,
+  double checklistCompletion,
   List<Context> contexts,
 });
 
@@ -27,6 +30,7 @@ class TaskFormView extends StatefulWidget {
     required this.taskManager,
     required this.prioritizationService,
     required this.gtdService,
+    required this.progressService,
     required this.onOpenMission,
     this.taskId,
     this.inboxItem,
@@ -36,6 +40,7 @@ class TaskFormView extends StatefulWidget {
   final TaskManager taskManager;
   final PrioritizationService prioritizationService;
   final GTDService gtdService;
+  final ProgressService progressService;
   final VoidCallback onOpenMission;
 
   /// Null to create a new task.
@@ -90,6 +95,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
         task: null,
         subtasks: const <Subtask>[],
         checklistItems: const <ChecklistItem>[],
+        checklistCompletion: 0.0,
         contexts: contexts,
       );
     }
@@ -99,6 +105,8 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
     }
     final subtasks = await taskManager.getSubtasks(taskId);
     final checklistItems = await taskManager.getChecklistItems(taskId);
+    final checklistCompletion = await widget.progressService
+        .getChecklistCompletion(taskId);
     final assigned = await widget.gtdService.getContextsForTask(taskId);
     // Later loads must not overwrite what the user is typing.
     if (mounted && !_isInitialized) {
@@ -113,6 +121,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
       task: task,
       subtasks: subtasks,
       checklistItems: checklistItems,
+      checklistCompletion: checklistCompletion,
       contexts: contexts,
     );
   }
@@ -301,11 +310,21 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
                 ),
               if (task == null)
                 const Text(
-                  'You can add subtasks and a checklist after saving the task.',
+                  'You can add subtasks, a checklist and the time spent after '
+                  'saving the task.',
                 )
               else ...[
                 _buildSubtasks(task, data.subtasks),
-                _buildChecklist(task, data.checklistItems),
+                _buildChecklist(
+                  task,
+                  data.checklistItems,
+                  data.checklistCompletion,
+                ),
+                TimeSpentSection(
+                  progressService: widget.progressService,
+                  taskId: task.id,
+                  isEditable: !task.archived,
+                ),
               ],
             ],
           ),
@@ -525,13 +544,18 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
     ],
   );
 
-  Widget _buildChecklist(Task task, List<ChecklistItem> items) => Column(
+  Widget _buildChecklist(
+    Task task,
+    List<ChecklistItem> items,
+    double completion,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 8,
     children: [
       const SectionTitle('Checklist'),
       Checklist(
         items: items,
+        completion: completion,
         onToggle: task.archived
             ? null
             : (item) => _change(

@@ -18,6 +18,7 @@ void main() {
   late InboxItemRepository inboxItems;
   late ContextRepository contexts;
   late TaskContextRepository taskContexts;
+  late TimeSpentEntryRepository timeEntries;
 
   setUp(() {
     DateTime clock() => now;
@@ -31,6 +32,7 @@ void main() {
     inboxItems = InboxItemRepository(database, changeLog, clock: clock);
     contexts = ContextRepository(database, changeLog, clock: clock);
     taskContexts = TaskContextRepository(database, changeLog, clock: clock);
+    timeEntries = TimeSpentEntryRepository(database, changeLog, clock: clock);
   });
 
   tearDown(() => database.close());
@@ -139,6 +141,18 @@ void main() {
         record: checklistItem('c1', 't1'),
         id: 'c1',
         tableName: 'checklist_item',
+        toJson: (record) => record.toJson(),
+      );
+    });
+
+    test('TimeSpentEntry', () async {
+      await insertUserAndMission(database);
+      await database.into(database.tasks).insert(task('t1'));
+      await checkSaveAndDelete(
+        timeEntries,
+        record: timeSpentEntry('e1', 't1'),
+        id: 'e1',
+        tableName: 'time_spent_entry',
         toJson: (record) => record.toJson(),
       );
     });
@@ -253,6 +267,7 @@ void main() {
     test('a failing task deletion leaves its children alone', () async {
       await tasks.save(task('t1'));
       await subtasks.save(subtask('s1', 't1'));
+      await timeEntries.save(timeSpentEntry('e1', 't1'));
       await clearOutbox();
       await database.customStatement(
         'CREATE TRIGGER fail_task BEFORE UPDATE ON task '
@@ -263,6 +278,7 @@ void main() {
 
       expect(await tasks.findById('t1'), isNotNull);
       expect(await subtasks.findById('s1'), isNotNull);
+      expect(await timeEntries.findById('e1'), isNotNull);
       expect(await outbox(), isEmpty);
     });
   });
@@ -273,6 +289,7 @@ void main() {
       await tasks.save(task('t$id'));
       await subtasks.save(subtask('s$id', 't$id'));
       await checklistItems.save(checklistItem('c$id', 't$id'));
+      await timeEntries.save(timeSpentEntry('e$id', 't$id'));
     }
     await clearOutbox();
 
@@ -281,9 +298,11 @@ void main() {
     expect((await tasks.findAll()).single.id, 't2');
     expect((await subtasks.findAll()).single.id, 's2');
     expect((await checklistItems.findAll()).single.id, 'c2');
+    expect((await timeEntries.findAll()).single.id, 'e2');
     expect(await outbox(), [
       'DELETE subtask/s1',
       'DELETE checklist_item/c1',
+      'DELETE time_spent_entry/e1',
       'DELETE task/t1',
     ]);
     final child = await subtasks.findById('s1', includeDeleted: true);
@@ -415,6 +434,54 @@ void main() {
       expect(await taskContexts.findContextIdsForTask('t1'), ['home']);
       expect(await outbox(), isEmpty);
     });
+  });
+
+  test('TimeSpentEntries are filtered by owner, task and day', () async {
+    await insertUserAndMission(database);
+    await insertOtherUser(database);
+    for (final id in ['t1', 't2']) {
+      await tasks.save(task(id));
+    }
+    for (final (id, taskId, day) in [
+      ('a', 't1', 28),
+      ('b', 't1', 30),
+      ('c', 't2', 29),
+      ('d', 't1', 31),
+    ]) {
+      await timeEntries.save(
+        timeSpentEntry(id, taskId, date: DateTime.utc(2026, 12, day)),
+      );
+    }
+    await timeEntries.save(timeSpentEntry('e', 't1', owner: otherOwnerId));
+
+    Future<List<String>> ids({
+      String? taskId,
+      DateTime? from,
+      DateTime? to,
+    }) async => [
+      for (final entry in await timeEntries.findAll(
+        filter: TimeSpentEntryRecordFilter(
+          ownerId: ownerId,
+          taskId: taskId,
+          fromDate: from,
+          toDate: to,
+        ),
+      ))
+        entry.id,
+    ];
+
+    expect(await ids(), ['d', 'b', 'c', 'a']);
+    expect(await ids(taskId: 't1'), ['d', 'b', 'a']);
+    // Both bounds are inclusive, whatever their time of day.
+    expect(
+      await ids(from: DateTime(2026, 12, 29, 23), to: DateTime(2026, 12, 30)),
+      ['b', 'c'],
+    );
+    expect(await ids(taskId: 't1', from: DateTime.utc(2026, 12, 30)), [
+      'd',
+      'b',
+    ]);
+    expect(await ids(to: DateTime.utc(2026, 12, 27)), isEmpty);
   });
 
   test('InboxItems are filtered by owner and state, oldest first', () async {

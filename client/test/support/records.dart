@@ -148,6 +148,23 @@ ContextRecord contextRecord(
   deleted: false,
 );
 
+TimeSpentEntryRecord timeSpentEntry(
+  String id,
+  String taskId, {
+  String owner = ownerId,
+  DateTime? date,
+  int minutes = 30,
+}) => TimeSpentEntryRecord(
+  id: id,
+  ownerId: owner,
+  taskId: taskId,
+  date: date ?? DateTime.utc(2026, 12, 1),
+  durationMinutes: minutes,
+  updatedAt: createdAt,
+  version: 0,
+  deleted: false,
+);
+
 ChecklistItemRecord checklistItem(
   String id,
   String taskId, {
