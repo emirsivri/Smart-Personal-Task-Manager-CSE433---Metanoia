@@ -20,7 +20,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
   - Implement `SecureKeyStore` (with in-memory fake for unit tests).
   - Implement `LocalDatabase` (SQLite + SQLCipher, WAL mode, versioned migration v1 matching `docs/spec/database-schema.md`).
   - Implement `ChangeLog` (atomic outbox recording inside DB transactions) and generic `Repository<T>` + concrete repositories for Mission, FocusArea, Task, Subtask, ChecklistItem.
-- [ ] **1.2 `MissionManagement` (FR-1 / UC-1)**:
+- [x] **1.2 `MissionManagement` (FR-1 / UC-1)**:
   - `MissionManager` facade, `MissionStatement`, `MissionStatementVersion`, `FocusArea`.
   - Enforce: non-empty text, immutable version history, `FocusArea` delete guard when active tasks exist.
   - Unit tests for UC-1 happy path + alternative flows 2a, 3a, 4a.
