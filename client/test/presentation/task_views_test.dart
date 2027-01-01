@@ -24,7 +24,7 @@ void main() {
         },
       );
 
-      await app.tapText('New Task');
+      await app.newTask();
       expect(find.text('Live well'), findsOneWidget);
       await app.tapText('Save Task');
       // UC-2 5a: everything that is missing is highlighted.
@@ -70,7 +70,7 @@ void main() {
       tester,
     ) async {
       final app = await AppHarness.start(tester, prepare: writeMission);
-      await app.tapText('New Task');
+      await app.newTask();
       await app.enter('Title', 'Run');
       await app.choose('Linked to', 'Mission Statement');
       await app.tapText('Save Task');
@@ -149,7 +149,7 @@ void main() {
 
     testWidgets('a due date is picked for the end of the day', (tester) async {
       final app = await AppHarness.start(tester, prepare: writeMission);
-      await app.tapText('New Task');
+      await app.newTask();
       await app.tapText('Set due date');
       await app.tapText('OK');
 
@@ -293,7 +293,7 @@ void main() {
 
     testWidgets('a task needs a Mission Statement first', (tester) async {
       final app = await AppHarness.start(tester);
-      await app.tapText('New Task');
+      await app.newTask();
 
       await app.tapText('Create your Mission Statement');
 
@@ -357,7 +357,7 @@ void main() {
         await services.gtdService.createContext('@home');
       },
     );
-    await app.tapText('New Task');
+    await app.newTask();
     await app.enter('Title', 'Clean');
     await app.choose('Linked to', 'Mission Statement');
     await app.tapText('@home');

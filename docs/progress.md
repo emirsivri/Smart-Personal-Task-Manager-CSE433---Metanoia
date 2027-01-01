@@ -12,8 +12,8 @@ Bu dosya, **Smart Personal Task Manager (SPTM)** projesinin faz bazlı ilerleyi�
 |---|---|---|---|---|---|
 | **Phase 0** | Monorepo & Tooling Bootstrap | Flutter 3.50 (SQLCipher 4, kapalı 3 katman) + Spring Boot 3.4 (Java 21, PostgreSQL, Flyway) | **Tamamlandı** | PR #1 merged · Client 2 + Server 5 test | N/A (iskelet) |
 | **Phase 1** | Core Offline-First MVP | Encrypted `LocalStorage` + `ChangeLog`, `MissionManagement` (FR-1), `TaskManagement` (FR-2), `Prioritization` (FR-3), 5 temel ekran | **Tamamlandı** | PR #2 merged · Client **191/191** test, `analyze` 0 hata | [ ] Bekliyor (Windows C++ kurulumu sonrası) |
-| **Phase 2** | GTD Workflow, Progress & Weekly Review | `GTDWorkflow` (FR-4), `ProgressTracking` & Raporlar (FR-6, FR-7), `WeeklyReview` (FR-8) | **Devam Ediyor** (`feat/phase-2-gtd-progress-review`) | — | [ ] Bekliyor |
-| **Phase 3** | Sync Server, Auth & Multi-Device Sync | Flyway şeması, AES-256-GCM kolon şifreleme, JWT/Argon2id/OIDC (FR-9), Push/Pull & çakışma çözümü (DG-4) | **Beklemede** | — | [ ] Bekliyor |
+| **Phase 2** | GTD Workflow, Progress & Weekly Review | `GTDWorkflow` (FR-4), `ProgressTracking` & Raporlar (FR-6, FR-7), `WeeklyReview` (FR-8) | **Tamamlandı** | PR #3 hazır · Client **287/287** test, `analyze` 0 hata | [ ] Bekliyor |
+| **Phase 3** | Sync Server, Auth & Multi-Device Sync | Flyway şeması, AES-256-GCM kolon şifreleme, JWT/Argon2id/OIDC (FR-9), Push/Pull & çakışma çözümü (DG-4) | **Sıradaki** | — | [ ] Bekliyor |
 | **Phase 4** | Calendar Integration, Reminders & Accessibility | `CalendarIntegration` (FR-5), yerel hatırlatıcılar (FR-8, FR-10), sesli giriş & erişilebilirlik (DG-7) | **Beklemede** | — | [ ] Bekliyor |
 | **Phase 5** | Verification, Performance & Demo | 5.000 görev performans testi (DG-3), `/arch-check`, uçtan uca demo senaryoları | **Beklemede** | — | [ ] Bekliyor |
 
@@ -30,8 +30,8 @@ Bu dosya, **Smart Personal Task Manager (SPTM)** projesinin faz bazlı ilerleyi�
 | **FR-5** Çift yönlü takvim senkronizasyonu & Randevudan görev | UC-5 | Beklemede | Phase 4 |
 | **FR-6** Görev durumu, süre kaydı (`TimeSpentEntry`) & İlerleme | UC-6 | **Tamamlandı** | Phase 2 |
 | **FR-7** Arşiv & Görsel raporlar (Gün/Hafta/Ay) | UC-6 | **Tamamlandı** | Phase 1 & 2 |
-| **FR-8** Rehberli Haftalık Gözden Geçirme (`WeeklyReview`) | UC-7 | **Sıradaki** | Phase 2 |
-| **FR-9** Kimlik doğrulama, RBAC & çoklu cihaz senkronizasyonu | Boundary | Beklemede | Phase 3 |
+| **FR-8** Rehberli Haftalık Gözden Geçirme (`WeeklyReview`) | UC-7 | **Tamamlandı** | Phase 2 |
+| **FR-9** Kimlik doğrulama, RBAC & çoklu cihaz senkronizasyonu | Boundary | **Sıradaki** | Phase 3 |
 | **FR-10** Yaklaşan teslim tarihi hatırlatıcıları | — | Beklemede | Phase 4 |
 
 ---
@@ -70,8 +70,15 @@ Gerçek masaüstü uygulamasını (`flutter run -d windows`) açıp tıklayarak 
 - [ ] **6. Durum Makinesi, Aktif Görev Engeli & Arşiv:** `Academic Success` altında aktif görev varken `Mission Statement` ekranında bu Focus Area'yı silmeye çalış (engellenmeli ve uyarı vermeli) → görevi `In Progress` → `Completed` → `Archive` yap → arşivli görevin `Show Archived` ile yalnızca salt-okunur açıldığını doğrula.
 - [ ] **7. Yeniden Başlatma & Şifreli Kalıcılık:** Uygulamayı tamamen kapatıp `flutter run -d windows` ile tekrar aç; Mission Statement, Focus Area'lar ve görevlerin aynen geri geldiğini doğrula.
 
-### Phase 2 — GTD, Progress & Weekly Review *(Phase 2 sonunda doldurulacak)*
-- [ ] Inbox hızlı yakalama & görev dönüştürme, Context filtreli Next Actions, TimeSpentEntry & grafik raporlar, 4 adımlı Weekly Review.
+### Phase 2 — GTD, Progress & Weekly Review (Çalıştırılabilir!)
+`cd client` → `flutter run -d windows` ile uygulamayı açıp şu akışı doğrulayın:
+
+- [ ] **1. Hızlı Inbox Yakalama & Silme (UC-4):** Üst bardaki `+ Capture` butonundan tek alanla 2 fikir yakala → yan menüde `Inbox (2)` sayacının arttığını gör → `Inbox` ekranında birini sil (onay istemeli, sayaç `Inbox (1)` olmalı).
+- [ ] **2. Inbox → Görev Dönüştürme & Contexts (UC-4):** `Inbox` ekranında `@computer` (veya tek tıkla `@home`/`@work`/`@phone`) Context oluştur → aynı adı tekrar eklemeye çalış (duplike uyarısı vermeli) → kalan Inbox maddesini `Convert to Task` ile göreve çevir, Context ata ve `Next Action` işaretle.
+- [ ] **3. Next Actions & Context Filtreleri:** `Dashboard` üzerindeki **Next Actions** kartında yeni görevi gör ve `Context` açılır menüsüyle filtrele → aynı Context filtresini `Task List` ve `Covey View`'da dene → görevi `Deferred` yapıp Next Actions listesinden çıktığını doğrula.
+- [ ] **4. Süre Kaydı (UC-6):** Bir görevin detayına (`TaskFormView`) girip `Time Spent` bölümünden 2 saat 15 dakika ekle → süreyi düzenle → ikinci bir kayıt ekleyip sil → `Covey View` yan panelinde toplam sürenin güncellendiğini gör.
+- [ ] **5. Görsel Raporlar (FR-7 / UC-6):** `Reports` ekranında `Day`, `Week`, `Month` sekmeleri arasında geçiş yap → hiç süre girilmemiş Focus Area'ların grafikte `0` olarak göründüğünü ve arşivlenmiş tamamlanmış görevlerin ilerleme kartlarına dahil edildiğini doğrula.
+- [ ] **6. Rehberli Haftalık Gözden Geçirme (UC-7):** `Dashboard`'daki Weekly Review hatırlatıcı kartından `Start review` ile 4 adımlı akışı başlat → ortasında `Postpone` de (hatırlatıcının Dashboard'da kaldığını gör) → tekrar başlatıp 4 adımı tamamlayarak `Finish Review` tıkla (hatırlatıcının kaybolduğunu ve `Edit schedule` ile gün/saat değiştirilebildiğini doğrula).
 
 ### Phase 3 — Sync Server & Multi-Device Auth *(Phase 3 sonunda doldurulacak)*
 - [ ] Kayıt/Giriş (`POST /auth/*`), iki cihaz/oturum arası senkronizasyon (`POST /sync/push` + `GET /sync/pull`), çakışma çözümü, PostgreSQL kolon şifreleme doğrulaması.

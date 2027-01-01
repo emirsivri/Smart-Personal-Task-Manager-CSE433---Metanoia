@@ -6,6 +6,7 @@ import 'package:sptm_client/application/mission_management/mission_management.da
 import 'package:sptm_client/application/prioritization/prioritization.dart';
 import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
 
 const wideWindow = Size(1280, 900);
@@ -40,6 +41,7 @@ class AppHarness {
   TaskManager get tasks => services.taskManager;
   GTDService get gtd => services.gtdService;
   ProgressService get progress => services.progressService;
+  WeeklyReviewService get review => services.weeklyReviewService;
   PrioritizationService get prioritization => services.prioritizationService;
 
   Future<void> tap(Finder finder) async {
@@ -59,12 +61,34 @@ class AppHarness {
   }
 
   /// Opens one of the main views. Their labels may end in a count.
-  Future<void> goTo(String destination) => tap(
-    find.descendant(
-      of: find.byWidgetPredicate(
-        (widget) => widget is NavigationRail || widget is NavigationBar,
+  Future<void> goTo(String destination) async {
+    final isWide = find.byType(NavigationRail).evaluate().isNotEmpty;
+    if (!isWide) {
+      await tap(find.byTooltip('Open navigation menu'));
+    }
+    await tap(
+      find.descendant(
+        of: find.byType(isWide ? NavigationRail : NavigationDrawer),
+        matching: find.textContaining(destination),
       ),
-      matching: find.textContaining(destination),
+    );
+  }
+
+  /// The number of InboxItems as shown next to the navigation.
+  Finder inboxCount(int count) =>
+      find.byType(NavigationRail).evaluate().isNotEmpty
+      ? find.text('Inbox ($count)')
+      : find.widgetWithText(Badge, '$count');
+
+  /// Opens the form for a new task.
+  Future<void> newTask() => tap(
+    find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && widget.data == 'New Task' ||
+            widget is Tooltip && widget.message == 'New Task',
+      ),
     ),
   );
 

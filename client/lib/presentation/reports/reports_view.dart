@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
-import 'package:sptm_client/presentation/reports/focus_area_time_chart.dart';
 import 'package:sptm_client/presentation/reports/time_trend_chart.dart';
 import 'package:sptm_client/presentation/widgets/widgets.dart';
 
@@ -87,11 +86,11 @@ class _ReportsViewState extends LoadedState<ReportsView, _ReportsData> {
                 spacing: 12,
                 runSpacing: 12,
                 children: [
-                  _Figure(
+                  FigureCard(
                     label: 'Time spent',
                     value: formatDuration(report.totalTimeSpent),
                   ),
-                  _Figure(
+                  FigureCard(
                     label: 'Completed tasks worked on',
                     value: '${report.completedTasks}',
                   ),
@@ -99,7 +98,10 @@ class _ReportsViewState extends LoadedState<ReportsView, _ReportsData> {
               ),
               _ChartCard(
                 title: 'Time spent per Focus Area',
-                child: _buildFocusAreaChart(data),
+                child: FocusAreaTimeChart(
+                  report: report,
+                  focusAreas: [for (final (area, _) in data.focusAreas) area],
+                ),
               ),
               if (report.period != ReportPeriod.day)
                 _ChartCard(
@@ -116,59 +118,6 @@ class _ReportsViewState extends LoadedState<ReportsView, _ReportsData> {
               _ProgressCard(title: 'Overall mission', summary: data.mission),
               for (final (area, summary) in data.focusAreas)
                 _ProgressCard(title: area.name, summary: summary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFocusAreaChart(_ReportsData data) {
-    final report = data.report;
-    final removedTime = {...report.timePerFocusArea}
-      ..removeWhere((id, _) => data.focusAreas.any((a) => a.$1.id == id));
-    final rows = [
-      for (final (area, _) in data.focusAreas)
-        (
-          label: area.name,
-          timeSpent: report.timePerFocusArea[area.id] ?? Duration.zero,
-        ),
-      if (removedTime.isNotEmpty)
-        (
-          label: 'Removed Focus Areas',
-          timeSpent: removedTime.values.reduce((a, b) => a + b),
-        ),
-      if (report.directMissionTime > Duration.zero)
-        (label: 'Mission Statement', timeSpent: report.directMissionTime),
-    ];
-    return rows.isEmpty
-        ? const Text('No Focus Areas yet. Add them under Mission Statement.')
-        : FocusAreaTimeChart(rows: rows);
-  }
-}
-
-class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Semantics(
-      container: true,
-      label: '$label: $value',
-      excludeSemantics: true,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              Text(label, style: textTheme.bodySmall),
-              Text(value, style: textTheme.headlineSmall),
             ],
           ),
         ),

@@ -32,7 +32,7 @@ void main() {
       await app.enter('What is on your mind?', 'Call the bank');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(find.text('Inbox (2)'), findsOneWidget);
+      expect(app.inboxCount(2), findsOneWidget);
 
       // 5a: the oldest item requires no action.
       await app.tap(find.text('Delete').first);
@@ -41,7 +41,7 @@ void main() {
       await app.tap(find.text('Delete').first);
       await app.tap(find.text('Delete').last);
       expect(find.text('Old idea'), findsNothing);
-      expect(find.text('Inbox (1)'), findsOneWidget);
+      expect(app.inboxCount(1), findsOneWidget);
 
       // 6a: Contexts are created along the way.
       await app.tapText('@phone');
@@ -74,7 +74,7 @@ void main() {
 
       expect(find.byType(TaskFormView), findsNothing);
       expect(find.text('Your Inbox is empty.'), findsOneWidget);
-      expect(find.text('Inbox (1)'), findsNothing);
+      expect(app.inboxCount(1), findsNothing);
       final task = (await app.gtd.getNextActions()).single;
       expect(task.title, 'Call the bank');
       expect(task.quadrant, CoveyQuadrant.q2);
@@ -105,7 +105,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('Inbox (1)'), findsOneWidget);
+      expect(app.inboxCount(1), findsOneWidget);
       await app.goTo('Inbox');
       expect(find.text('Buy milk'), findsOneWidget);
 

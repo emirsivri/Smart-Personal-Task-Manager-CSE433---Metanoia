@@ -53,7 +53,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
   - Subscribe to `TaskManager` via `TaskChangedListener` (Observer).
   - Enforce `durationMinutes > 0`, checklist completion %, Focus Area & Mission progress (including archived completed tasks), Day/Week/Month reports.
   - `ReportsView` (charts + period switcher) and Time Spent editor inside `TaskFormView`.
-- [ ] **2.3 `WeeklyReview` (FR-8 / UC-7)**:
+- [x] **2.3 `WeeklyReview` (FR-8 / UC-7)**:
   - `WeeklyReviewService` facade, `WeeklyReviewSession`, `ReviewReminderScheduler`.
   - Orchestrate `GTDService`, `TaskManager`, `ProgressService`, `MissionManager`, and user review schedule.
   - Enforce 4-step guided flow, postpone keeps reminder visible, finish records `lastReviewAt` and reschedules.

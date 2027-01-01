@@ -9,6 +9,8 @@ import 'package:sptm_client/presentation/inbox/inbox.dart';
 import 'package:sptm_client/presentation/mission/mission.dart';
 import 'package:sptm_client/presentation/reports/reports.dart';
 import 'package:sptm_client/presentation/tasks/tasks.dart';
+import 'package:sptm_client/presentation/weekly_review/weekly_review.dart';
+import 'package:sptm_client/presentation/widgets/widgets.dart';
 
 enum _Destination {
   dashboard('Dashboard', Icons.dashboard_outlined),
@@ -16,6 +18,7 @@ enum _Destination {
   taskList('Task List', Icons.checklist),
   coveyView('Covey View', Icons.grid_view),
   reports('Reports', Icons.bar_chart_outlined),
+  weeklyReview('Weekly Review', Icons.event_repeat_outlined),
   missionStatement('Mission Statement', Icons.flag_outlined);
 
   const _Destination(this.label, this.icon);
@@ -35,7 +38,7 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> implements GtdChangedListener {
-  /// From this width on, the navigation is a sidebar.
+  /// From this width on, the navigation is a sidebar instead of a drawer.
   static const _wideWidth = 840.0;
 
   /// From this width on, the sidebar shows its labels next to the icons.
@@ -111,6 +114,30 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
         ),
       );
 
+  /// Keeps the current view, so that a Weekly Review can go on afterwards.
+  Future<void> _editMission() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(_Destination.missionStatement.label)),
+        body: SafeArea(
+          child: MissionStatementView(
+            missionManager: widget.services.missionManager,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _startReview() async {
+    final isStarted = await runAction(
+      context,
+      widget.services.weeklyReviewService.startReview,
+    );
+    if (isStarted && mounted) {
+      _goTo(_Destination.weeklyReview);
+    }
+  }
+
   Widget _buildView() {
     final AppServices(
       :missionManager,
@@ -118,12 +145,15 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
       :prioritizationService,
       :gtdService,
       :progressService,
+      :weeklyReviewService,
     ) = widget.services;
     return switch (_destination) {
       _Destination.dashboard => DashboardView(
         missionManager: missionManager,
         taskManager: taskManager,
         gtdService: gtdService,
+        weeklyReviewService: weeklyReviewService,
+        onStartReview: _startReview,
         onOpenTask: _openTask,
         onOpenMission: () => _goTo(_Destination.missionStatement),
         onOpenCoveyView: () => _goTo(_Destination.coveyView),
@@ -155,6 +185,16 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
         missionManager: missionManager,
         progressService: progressService,
       ),
+      _Destination.weeklyReview => WeeklyReviewView(
+        weeklyReviewService: weeklyReviewService,
+        gtdService: gtdService,
+        taskManager: taskManager,
+        progressService: progressService,
+        missionManager: missionManager,
+        onConvert: (item) => _openForm(inboxItem: item),
+        onOpenTask: _openTask,
+        onEditMission: _editMission,
+      ),
       _Destination.missionStatement => MissionStatementView(
         missionManager: missionManager,
       ),
@@ -168,9 +208,27 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
     final view = SafeArea(child: _buildView());
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          isWide ? 'SPTM  |  ${_destination.label}' : _destination.label,
-        ),
+        title: isWide
+            ? Text('SPTM  |  ${_destination.label}')
+            // Shrinks long titles on narrow phones instead of cutting them off.
+            : FittedBox(fit: BoxFit.scaleDown, child: Text(_destination.label)),
+        titleSpacing: isWide ? null : 0,
+        leading: isWide
+            ? null
+            : Builder(
+                builder: (context) => IconButton(
+                  onPressed: Scaffold.of(context).openDrawer,
+                  tooltip: 'Open navigation menu',
+                  icon: Badge(
+                    isLabelVisible: _inboxCount > 0,
+                    label: Text(
+                      '$_inboxCount',
+                      semanticsLabel: '$_inboxCount unprocessed Inbox items',
+                    ),
+                    child: const Icon(Icons.menu),
+                  ),
+                ),
+              ),
         backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
         actions: [
           if (isWide)
@@ -186,20 +244,52 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
               icon: const Icon(Icons.move_to_inbox),
             ),
           const SizedBox(width: 8),
-          FilledButton.icon(
-            onPressed: _openTask,
-            icon: const Icon(Icons.add),
-            label: const Text('New Task'),
-          ),
-          const SizedBox(width: 16),
+          if (isWide)
+            FilledButton.icon(
+              onPressed: _openTask,
+              icon: const Icon(Icons.add),
+              label: const Text('New Task'),
+            )
+          else
+            IconButton.filled(
+              onPressed: _openTask,
+              tooltip: 'New Task',
+              icon: const Icon(Icons.add),
+            ),
+          SizedBox(width: isWide ? 16 : 8),
         ],
       ),
+      drawer: isWide
+          ? null
+          : NavigationDrawer(
+              selectedIndex: _destination.index,
+              onDestinationSelected: (index) {
+                Navigator.of(context).pop();
+                _goTo(_Destination.values[index]);
+              },
+              children: [
+                const SizedBox(height: 12),
+                for (final destination in _Destination.values)
+                  NavigationDrawerDestination(
+                    icon: Icon(destination.icon),
+                    // Large system fonts shrink instead of overflowing.
+                    label: Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(_labelOf(destination)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
       body: isWide
           ? Row(
               // Pages that are shorter than the window start at the top.
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 NavigationRail(
+                  scrollable: true,
                   extended: width >= _extendedWidth,
                   labelType: width >= _extendedWidth
                       ? NavigationRailLabelType.none
@@ -223,25 +313,6 @@ class _AppShellState extends State<AppShell> implements GtdChangedListener {
               ],
             )
           : view,
-      bottomNavigationBar: isWide
-          ? null
-          : NavigationBar(
-              // Keeps the longest word in one piece on narrow phones.
-              labelTextStyle: WidgetStatePropertyAll(
-                Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(letterSpacing: 0),
-              ),
-              selectedIndex: _destination.index,
-              onDestinationSelected: (index) =>
-                  _goTo(_Destination.values[index]),
-              destinations: [
-                for (final destination in _Destination.values)
-                  NavigationDestination(
-                    icon: Icon(destination.icon),
-                    label: _labelOf(destination),
-                  ),
-              ],
-            ),
     );
   }
 }

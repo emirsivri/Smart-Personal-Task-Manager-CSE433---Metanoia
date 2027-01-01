@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/app/app.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
-import 'package:sptm_client/presentation/reports/focus_area_time_chart.dart';
 import 'package:sptm_client/presentation/reports/time_trend_chart.dart';
+import 'package:sptm_client/presentation/widgets/widgets.dart';
 
 import '../support/app_harness.dart';
 

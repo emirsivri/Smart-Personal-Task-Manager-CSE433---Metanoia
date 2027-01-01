@@ -7,6 +7,7 @@ import 'package:sptm_client/application/mission_management/mission_management.da
 import 'package:sptm_client/application/prioritization/prioritization.dart';
 import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
 import 'package:sptm_client/infrastructure/platform_services/platform_services.dart';
 
@@ -19,6 +20,7 @@ class AppServices {
     required this.prioritizationService,
     required this.gtdService,
     required this.progressService,
+    required this.weeklyReviewService,
   });
 
   /// Opens the encrypted database of this device.
@@ -57,23 +59,34 @@ class AppServices {
       subtasks: SubtaskRepository(database, changeLog),
       checklistItems: ChecklistItemRepository(database, changeLog),
     );
+    final gtdService = GTDService(
+      ownerId: ownerId,
+      tasks: taskManager,
+      inboxItems: InboxItemRepository(database, changeLog),
+      contexts: ContextRepository(database, changeLog),
+      taskContexts: TaskContextRepository(database, changeLog),
+    );
+    final progressService = ProgressService(
+      ownerId: ownerId,
+      tasks: taskManager,
+      entries: TimeSpentEntryRepository(database, changeLog),
+      focusAreas: focusAreas,
+    );
     return AppServices._(
       database,
       missionManager: missionManager,
       taskManager: taskManager,
       prioritizationService: PrioritizationService(tasks: taskManager),
-      gtdService: GTDService(
+      gtdService: gtdService,
+      progressService: progressService,
+      weeklyReviewService: WeeklyReviewService(
         ownerId: ownerId,
+        gtd: gtdService,
         tasks: taskManager,
-        inboxItems: InboxItemRepository(database, changeLog),
-        contexts: ContextRepository(database, changeLog),
-        taskContexts: TaskContextRepository(database, changeLog),
-      ),
-      progressService: ProgressService(
-        ownerId: ownerId,
-        tasks: taskManager,
-        entries: TimeSpentEntryRepository(database, changeLog),
-        focusAreas: focusAreas,
+        progress: progressService,
+        missions: missionManager,
+        accounts: UserAccountRepository(database, changeLog),
+        reminders: const ReviewReminderScheduler(NoOpNotificationScheduler()),
       ),
     );
   }
@@ -84,6 +97,7 @@ class AppServices {
   final PrioritizationService prioritizationService;
   final GTDService gtdService;
   final ProgressService progressService;
+  final WeeklyReviewService weeklyReviewService;
 
   Future<void> dispose() {
     progressService.dispose();

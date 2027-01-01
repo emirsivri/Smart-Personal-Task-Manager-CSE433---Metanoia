@@ -1,7 +1,9 @@
 import 'package:intl/intl.dart';
+import 'package:sptm_client/application/account_management/account_management.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 
 /// Opens the form for the given task, or for a new one. Completes when the form
 /// is closed.
@@ -42,6 +44,23 @@ extension ReportPeriodLabel on ReportPeriod {
     ReportPeriod.month => 'Month',
   };
 }
+
+extension DayOfWeekLabel on DayOfWeek {
+  String get label => sqlName;
+}
+
+extension ReviewStepLabel on ReviewStep {
+  String get label => switch (this) {
+    ReviewStep.emptyInbox => 'Empty Inbox',
+    ReviewStep.reviewOverdueAndDeferred => 'Overdue & Deferred Tasks',
+    ReviewStep.reviewWeeklyReport => 'Weekly Progress Report',
+    ReviewStep.reviewMissionStatement => 'Mission Statement',
+  };
+}
+
+/// Such as `07:05`.
+String formatTime(int hour, int minute) =>
+    DateFormat('HH:mm').format(DateTime(2000, 1, 1, hour, minute));
 
 /// Formats an instant as the day on which it falls for the user.
 String formatDate(DateTime date) =>

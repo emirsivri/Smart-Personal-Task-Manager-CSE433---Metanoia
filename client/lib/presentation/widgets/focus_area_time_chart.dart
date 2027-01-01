@@ -2,19 +2,53 @@ import 'dart:math';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sptm_client/presentation/widgets/widgets.dart';
+import 'package:sptm_client/application/mission_management/mission_management.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
+import 'package:sptm_client/presentation/widgets/labels.dart';
 
 /// Compares the time spent on Focus Areas with horizontal bars, whose names and
 /// values are written next to them.
 class FocusAreaTimeChart extends StatelessWidget {
-  const FocusAreaTimeChart({super.key, required this.rows});
+  const FocusAreaTimeChart({
+    super.key,
+    required this.report,
+    required this.focusAreas,
+  });
 
-  final List<({String label, Duration timeSpent})> rows;
+  final ProgressReport report;
+
+  /// The current ones, in display order. They are shown even without any time.
+  final List<FocusArea> focusAreas;
 
   static const _rowHeight = 40.0;
 
+  List<({String label, Duration timeSpent})> _buildRows() {
+    final removedTime = {...report.timePerFocusArea}
+      ..removeWhere((id, _) => focusAreas.any((area) => area.id == id));
+    return [
+      for (final area in focusAreas)
+        (
+          label: area.name,
+          timeSpent: report.timePerFocusArea[area.id] ?? Duration.zero,
+        ),
+      if (removedTime.isNotEmpty)
+        (
+          label: 'Removed Focus Areas',
+          timeSpent: removedTime.values.reduce((a, b) => a + b),
+        ),
+      if (report.directMissionTime > Duration.zero)
+        (label: 'Mission Statement', timeSpent: report.directMissionTime),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final rows = _buildRows();
+    if (rows.isEmpty) {
+      return const Text(
+        'No Focus Areas yet. Add them under Mission Statement.',
+      );
+    }
     final colors = Theme.of(context).colorScheme;
     final longest = rows.map((row) => row.timeSpent.inMinutes).reduce(max);
     return Semantics(

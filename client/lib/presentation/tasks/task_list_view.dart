@@ -89,20 +89,6 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
     }
   }
 
-  Future<void> _delete(Task task) async {
-    final confirmed = await confirm(
-      context,
-      title: 'Delete task?',
-      message:
-          '"${task.title}" will be deleted with its subtasks and checklist. '
-          'This cannot be undone.',
-      action: 'Delete',
-    );
-    if (confirmed && mounted) {
-      await runAction(context, () => widget.taskManager.deleteTask(task.id));
-    }
-  }
-
   Future<void> _archive(Task task) async {
     final confirmed = await confirm(
       context,
@@ -179,7 +165,7 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
           ? null
           : () => classifyTask(context, widget.prioritizationService, task),
       onArchive: manager.canArchive(task) ? () => _archive(task) : null,
-      onDelete: () => _delete(task),
+      onDelete: () => deleteTask(context, manager, task),
     );
   }
 
