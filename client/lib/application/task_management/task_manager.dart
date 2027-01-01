@@ -100,14 +100,22 @@ class TaskManager {
     await _notify(_toTask(record));
   }
 
+  /// Whether [archiveTask] accepts [task] in its current state.
+  bool canArchive(Task task) =>
+      !task.archived && task.status == TaskStatus.completed;
+
   /// Archives a completed task. This cannot be undone.
   Future<Task> archiveTask(String id) async {
     final record = await _requireEditableTask(id);
-    if (record.status != TaskStatus.completed.sqlName) {
+    if (!canArchive(_toTask(record))) {
       throw const TaskStateException('Only completed tasks can be archived.');
     }
     return _save(record.copyWith(archived: true));
   }
+
+  /// The statuses that [task] can change to according to RAD Figure 3.
+  Set<TaskStatus> allowedNextStatuses(Task task) =>
+      task.archived ? const {} : _transitions[task.status]!;
 
   /// Throws [TaskStateException] if RAD Figure 3 has no such transition, or if
   /// the task would be reopened although its Focus Area has been removed.
@@ -117,7 +125,7 @@ class TaskManager {
     if (status == current) {
       return _toTask(record);
     }
-    if (!_transitions[current]!.contains(status)) {
+    if (!allowedNextStatuses(_toTask(record)).contains(status)) {
       throw TaskStateException(
         'A task cannot change from ${current.sqlName} to ${status.sqlName}.',
       );

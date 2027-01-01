@@ -32,7 +32,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
   - `PrioritizationService` facade, `CoveyClassifier` (Strategy interface + default implementation), `ClassificationSuggestion`, `CoveyQuadrant`.
   - Enforce: `< 3 days` urgency rule, `High/Medium` importance rule, suggestion never mutates task until accepted/overridden, unclassified tasks excluded from `getQuadrantView()`.
   - Unit tests for all 4 quadrants, null dueDate, accept vs reject vs ignore.
-- [ ] **1.5 Core UI Screens (`UserInterface`)**:
+- [x] **1.5 Core UI Screens (`UserInterface`)**:
   - Responsive navigation shell (`Dashboard`, `Task List`, `Covey View`, `Mission Statement`).
   - `MissionStatementView` (including guided first-time wizard & read-only version history).
   - `TaskListView` & `TaskFormView` (persistent Mission Statement reference, XOR selector, Subtasks, Checklist, inline validation, Covey suggestion prompt).

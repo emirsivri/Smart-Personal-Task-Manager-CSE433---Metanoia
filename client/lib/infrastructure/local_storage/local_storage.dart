@@ -9,6 +9,7 @@ export 'change_log.dart';
 export 'checklist_item_repository.dart';
 export 'focus_area_repository.dart';
 export 'local_database.dart';
+export 'local_user.dart';
 export 'mission_repository.dart';
 export 'repository.dart';
 export 'subtask_repository.dart';

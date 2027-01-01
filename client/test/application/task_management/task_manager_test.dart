@@ -484,6 +484,22 @@ void main() {
       (TaskStatus.completed, TaskStatus.inProgress),
     };
 
+    test('the allowed next statuses are reported', () async {
+      for (final from in TaskStatus.values) {
+        await storeTask(from.sqlName, status: from);
+        final task = (await manager.getTaskById(from.sqlName))!;
+        expect(manager.allowedNextStatuses(task), {
+          for (final (start, end) in allowed)
+            if (start == from) end,
+        });
+        expect(manager.canArchive(task), from == TaskStatus.completed);
+      }
+      await storeTask('old', status: TaskStatus.completed, archived: true);
+      final archived = (await manager.getTaskById('old'))!;
+      expect(manager.allowedNextStatuses(archived), isEmpty);
+      expect(manager.canArchive(archived), isFalse);
+    });
+
     for (final from in TaskStatus.values) {
       for (final to in TaskStatus.values) {
         final change = '${from.sqlName} -> ${to.sqlName}';
