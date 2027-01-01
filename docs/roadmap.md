@@ -64,7 +64,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
 ---
 
 ## Phase 3 — Sync Server, Auth & Multi-Device Sync (FR-9, DG-2, DG-4)
-- [ ] **3.1 Server Persistence & Flyway Migrations (`ServerPersistence`)**:
+- [x] **3.1 Server Persistence & Flyway Migrations (`ServerPersistence`)**:
   - Flyway SQL schema matching `docs/spec/database-schema.md` (including CHECK constraints, `refresh_token`, `processed_change`).
   - `KeyProvider` interface (`DevLocalKeyProvider` + Cloud KMS stub) and AES-256-GCM column encryption service for all sensitive text fields.
   - `PostgresRecordStore` with strict `owner_id` scoping.
