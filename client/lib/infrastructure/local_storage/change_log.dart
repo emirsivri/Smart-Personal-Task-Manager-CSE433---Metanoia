@@ -89,6 +89,9 @@ class ChangeLog {
     ];
   }
 
+  /// Returns the number of unsent changes.
+  Future<int> countPending() => _database.changeLogRows.count().getSingle();
+
   /// Removes changes that the server has accepted.
   Future<void> markSent(List<String> changeIds) async {
     await (_database.delete(

@@ -76,7 +76,7 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
   - `POST /sync/push` (single transaction, `change_id` idempotency, row-level optimistic version check, `MissionStatementVersion` renumbering).
   - `GET /sync/pull?since={version}` (incremental delta + `fullResyncRequired` flag for >30 day offline devices).
   - Integration tests covering concurrent updates, idempotent retries, and cross-user isolation.
-- [ ] **3.4 Client `AccountManagement` & `CloudSync`**:
+- [x] **3.4 Client `AccountManagement` & `CloudSync`**:
   - `AuthService` facade, `User`, `Session`, `LoginView`, client lifecycle state machine (`Starting` → `FirstRun`/`Unlocking` → `SignedOut`/`SignedIn(Online|Offline)`/`Recovering`).
   - `SyncEngine`, `ApiClient` (with 401 silent refresh + 10 s timeout + exponential backoff), `RecordConflictResolver` (LWW + MissionVersion preservation + Context merge), `ConnectivityMonitor`.
   - Sync status indicator & manual sync trigger on Dashboard.

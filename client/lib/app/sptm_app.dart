@@ -5,7 +5,10 @@ import 'package:sptm_client/app/app_services.dart';
 import 'package:sptm_client/app/app_shell.dart';
 import 'package:sptm_client/app/startup_screens.dart';
 import 'package:sptm_client/app/theme.dart';
+import 'package:sptm_client/application/account_management/account_management.dart';
 import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
+import 'package:sptm_client/presentation/auth/auth.dart';
+import 'package:sptm_client/presentation/widgets/widgets.dart';
 
 /// Root widget of the Smart Personal Task Manager client.
 class SptmApp extends StatefulWidget {
@@ -25,21 +28,68 @@ class SptmApp extends StatefulWidget {
   State<SptmApp> createState() => _SptmAppState();
 }
 
-class _SptmAppState extends State<SptmApp> {
-  AppServices? _opened;
+class _SptmAppState extends State<SptmApp> implements AuthChangedListener {
+  final _navigator = GlobalKey<NavigatorState>();
+  late final AppLifecycleListener _lifecycle;
+  AppServices? _services;
   String? _error;
+
+  /// Whether the views with the data are shown instead of the login.
+  var _isUnlocked = false;
+
+  /// Counts the synchronizations that have changed the data.
+  var _revision = 0;
 
   @override
   void initState() {
     super.initState();
-    if (widget.services == null) {
+    _lifecycle = AppLifecycleListener(onResume: _sync);
+    if (widget.services case final services?) {
+      _use(services);
+    } else {
       unawaited(_open());
+    }
+  }
+
+  void _use(AppServices services) {
+    _services = services;
+    _isUnlocked = services.authService.lifecycleState.isUnlocked;
+    services.authService.subscribe(this);
+  }
+
+  /// Other devices may have changed something while the app was hidden.
+  void _sync() {
+    final authService = _services?.authService;
+    if (authService != null && authService.isAuthenticated()) {
+      unawaited(authService.requestSync());
+    }
+  }
+
+  @override
+  void onAuthChanged() {
+    final isUnlocked = _services!.authService.lifecycleState.isUnlocked;
+    if (isUnlocked == _isUnlocked) {
+      return;
+    }
+    // Forms and dialogs still belong to the previous session.
+    _navigator.currentState?.popUntil((route) => route.isFirst);
+    setState(() => _isUnlocked = isUnlocked);
+  }
+
+  @override
+  void onSyncCompleted(SyncResult result) {
+    if (result.receivedCount > 0) {
+      setState(() => _revision++);
     }
   }
 
   @override
   void dispose() {
-    unawaited(_opened?.dispose());
+    _lifecycle.dispose();
+    _services?.authService.unsubscribe(this);
+    if (widget.services == null) {
+      unawaited(_services?.dispose());
+    }
     super.dispose();
   }
 
@@ -50,7 +100,7 @@ class _SptmAppState extends State<SptmApp> {
         await services.dispose();
         return;
       }
-      setState(() => _opened = services);
+      setState(() => _use(services));
     } on LocalDatabaseUnavailableException catch (error) {
       _showError('${error.message} Your data has not been changed.');
     } on Object catch (error, stackTrace) {
@@ -74,15 +124,20 @@ class _SptmAppState extends State<SptmApp> {
 
   @override
   Widget build(BuildContext context) {
-    final services = widget.services ?? _opened;
+    final services = _services;
     final error = _error;
     return MaterialApp(
+      navigatorKey: _navigator,
       title: 'Smart Personal Task Manager',
       theme: buildTheme(),
       // It would cover the button in the top bar.
       debugShowCheckedModeBanner: false,
+      // Above the navigator, so that it also reaches open forms.
+      builder: (_, child) => RefreshScope(revision: _revision, child: child!),
       home: services != null
-          ? AppShell(services: services)
+          ? _isUnlocked
+                ? AppShell(services: services)
+                : LoginView(authService: services.authService)
           : error != null
           ? StartupErrorScreen(message: error, onRetry: _retry)
           : const StartupLoadingScreen(),

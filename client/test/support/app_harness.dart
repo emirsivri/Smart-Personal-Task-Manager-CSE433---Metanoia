@@ -9,29 +9,43 @@ import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
 
+import 'in_memory_secure_key_store.dart';
+
 const wideWindow = Size(1280, 900);
 const phoneWindow = Size(400, 850);
+
+/// Services on top of an in-memory database, for a user without an account.
+Future<AppServices> openOfflineServices() async {
+  final services = await AppServices.forDatabase(
+    LocalDatabase.inMemory(),
+    keyStore: InMemorySecureKeyStore(),
+  );
+  await services.authService.continueOffline();
+  return services;
+}
 
 /// The whole app on top of an in-memory database.
 class AppHarness {
   AppHarness._(this.tester, this.services);
 
-  /// Starts the app. [prepare] can create data beforehand.
+  /// Starts the app. [prepare] can create data beforehand. Uses an offline user
+  /// unless other [services] are given.
   static Future<AppHarness> start(
     WidgetTester tester, {
     Size window = wideWindow,
     Future<void> Function(AppServices services)? prepare,
+    AppServices? services,
   }) async {
     tester.view
       ..physicalSize = window
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final services = await AppServices.forDatabase(LocalDatabase.inMemory());
-    addTearDown(services.dispose);
-    await prepare?.call(services);
-    await tester.pumpWidget(SptmApp(services: services));
+    final used = services ?? await openOfflineServices();
+    addTearDown(used.dispose);
+    await prepare?.call(used);
+    await tester.pumpWidget(SptmApp(services: used));
     await tester.pumpAndSettle();
-    return AppHarness._(tester, services);
+    return AppHarness._(tester, used);
   }
 
   final WidgetTester tester;

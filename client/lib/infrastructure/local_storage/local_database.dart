@@ -6,7 +6,9 @@ import 'package:drift/native.dart';
 // The only way to see which error the background isolate reported.
 // ignore: experimental_member_use
 import 'package:drift/remote.dart' show DriftRemoteException;
+import 'package:sptm_client/infrastructure/local_storage/change_log.dart';
 import 'package:sptm_client/infrastructure/local_storage/converters.dart';
+import 'package:sptm_client/infrastructure/local_storage/remote_change_applier.dart';
 import 'package:sptm_client/infrastructure/local_storage/tables.dart';
 import 'package:sptm_client/infrastructure/platform_services/secure_key_store.dart';
 import 'package:sqlite3/sqlite3.dart' show Database, SqliteException;
@@ -41,6 +43,44 @@ class RemoteChange {
 
   /// The complete row, keyed by SQL column name.
   final Map<String, dynamic> payload;
+
+  /// Whether the user would miss something if this replaces [local].
+  bool discardsContentOf(ChangeLogEntry local) {
+    // It only points to the current version, and all versions are kept.
+    if (local.tableName == 'mission_statement') {
+      return false;
+    }
+    const metadata = {'owner_id', 'updated_at', 'version', 'deleted'};
+    return (local.operation == ChangeOperation.delete) != deleted ||
+        local.payload.entries.any(
+          (entry) =>
+              !metadata.contains(entry.key) &&
+              entry.value != payload[entry.key],
+        );
+  }
+}
+
+/// Whether a local change of a record that was made at the first instant wins
+/// over the change on the server that was made at the second one.
+typedef LocalWins = bool Function(DateTime local, DateTime remote);
+
+/// An unsent change that was replaced by a newer one from another device.
+class DiscardedChange {
+  const DiscardedChange({required this.local, required this.remoteUpdatedAt});
+
+  final ChangeLogEntry local;
+  final DateTime remoteUpdatedAt;
+}
+
+/// The outcome of [LocalDatabase.applyRemote].
+class AppliedChanges {
+  const AppliedChanges({required this.discarded, required this.needsPush});
+
+  final List<DiscardedChange> discarded;
+
+  /// Whether the outbox has changes that only now can be accepted or that result
+  /// from merging.
+  final bool needsPush;
 }
 
 /// The client's SQLite database, encrypted with SQLCipher.
@@ -137,29 +177,48 @@ class LocalDatabase extends _$LocalDatabase {
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
-  /// Stores [changes] pulled from the server and advances the sync position,
-  /// all in one transaction and without writing to the outbox.
+  /// How far this device is synchronized.
+  Future<SyncStateRecord> getSyncState() => select(syncStates).getSingle();
+
+  /// Stores [changes] of the server and advances the sync position, all in one
+  /// transaction.
   ///
-  /// Callers resolve conflicts with pending local changes beforehand.
-  Future<void> applyRemote(
+  /// [localWins] decides about records that also have unsent changes. By
+  /// default, the server wins. Mission Statement versions with the same number
+  /// are all kept, and Contexts with the same name are merged (SDD 3.6.1).
+  ///
+  /// If [isSnapshot], the changes are all records that exist on the server, and
+  /// this device removes its others. Appointments are never touched.
+  Future<AppliedChanges> applyRemote(
     List<RemoteChange> changes, {
     required int serverVersion,
     required DateTime syncedAt,
+    LocalWins localWins = _serverWins,
+    bool isSnapshot = false,
   }) => transaction(() async {
     // A pull is ordered by version, so children can precede their parents.
     await customStatement('PRAGMA defer_foreign_keys = ON');
-    for (final change in changes) {
-      await _applyRemoteChange(change);
-    }
+    final applied = await RemoteChangeApplier(
+      this,
+      now: syncedAt,
+      localWins: localWins,
+    ).apply(changes, isSnapshot: isSnapshot);
     await update(syncStates).write(
       SyncStatesCompanion(
         lastServerVersion: Value(serverVersion),
         lastSyncAt: Value(syncedAt),
       ),
     );
+    // The applier partly uses plain SQL, which Drift does not see.
+    markTablesUpdated(allTables);
+    return applied;
   });
 
-  Future<void> _applyRemoteChange(RemoteChange change) {
+  static bool _serverWins(DateTime local, DateTime remote) => false;
+
+  /// Replaces the row of [change]. Only for [applyRemote], which takes care of
+  /// conflicts.
+  Future<void> writeRemoteChange(RemoteChange change) {
     final json = {
       ...change.payload,
       'version': change.version,

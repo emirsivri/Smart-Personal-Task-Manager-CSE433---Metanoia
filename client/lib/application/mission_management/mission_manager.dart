@@ -40,15 +40,14 @@ class MissionManager {
     final content = _requireText(text, 'The Mission Statement');
     final existing = await _missions.findById(_ownerId);
     final now = _clock();
+    // Another device may have added versions after the current one.
+    final versionNo = await _missions.findMaxVersionNo(_ownerId) + 1;
     final statement =
-        existing?.copyWith(
-          currentVersion: existing.currentVersion + 1,
-          lastUpdated: now,
-        ) ??
+        existing?.copyWith(currentVersion: versionNo, lastUpdated: now) ??
         MissionStatementRecord(
           id: _ownerId,
           ownerId: _ownerId,
-          currentVersion: 1,
+          currentVersion: versionNo,
           lastUpdated: now,
           updatedAt: now,
           version: 0,

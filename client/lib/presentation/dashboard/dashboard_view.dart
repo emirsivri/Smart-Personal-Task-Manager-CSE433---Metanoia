@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/account_management/account_management.dart';
 import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/application/weekly_review/weekly_review.dart';
+import 'package:sptm_client/presentation/dashboard/sync_status_card.dart';
 import 'package:sptm_client/presentation/widgets/widgets.dart';
 
 typedef _DashboardData = ({
@@ -25,6 +27,7 @@ class DashboardView extends StatefulWidget {
     required this.taskManager,
     required this.gtdService,
     required this.weeklyReviewService,
+    required this.authService,
     required this.onOpenTask,
     required this.onOpenMission,
     required this.onOpenCoveyView,
@@ -36,6 +39,7 @@ class DashboardView extends StatefulWidget {
   final TaskManager taskManager;
   final GTDService gtdService;
   final WeeklyReviewService weeklyReviewService;
+  final AuthService authService;
   final OpenTask onOpenTask;
   final VoidCallback onOpenMission;
   final VoidCallback onOpenCoveyView;
@@ -88,6 +92,7 @@ class _DashboardViewState extends LoadedState<DashboardView, _DashboardData> {
           statement: data.statement,
           onOpenMission: widget.onOpenMission,
         ),
+        SyncStatusCard(authService: widget.authService),
         if (data.isReviewDue)
           _ReviewReminder(
             schedule: data.reviewSchedule,

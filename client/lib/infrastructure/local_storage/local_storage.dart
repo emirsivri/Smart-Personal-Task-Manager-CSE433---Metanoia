@@ -19,3 +19,4 @@ export 'task_context_repository.dart';
 export 'task_repository.dart';
 export 'time_spent_entry_repository.dart';
 export 'user_account_repository.dart';
+export 'user_data.dart';
