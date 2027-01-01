@@ -1,0 +1,46 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:sptm_client/app/app.dart';
+import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
+
+import '../support/app_harness.dart';
+import '../support/in_memory_secure_key_store.dart';
+
+void main() {
+  test('all data is still there after a restart', () async {
+    final directory = await Directory.systemTemp.createTemp('sptm_test');
+    addTearDown(() => directory.delete(recursive: true));
+    final keyStore = InMemorySecureKeyStore();
+    Future<AppServices> start() async => AppServices.forDatabase(
+      await LocalDatabase.open(
+        file: File(p.join(directory.path, 'sptm.db')),
+        keyStore: keyStore,
+      ),
+    );
+
+    final first = await start();
+    await first.missionManager.saveMissionStatement('Live well');
+    final area = await first.missionManager.addFocusArea('Health');
+    final task = await createTask(
+      first,
+      'Run',
+      focusAreaId: area.id,
+      quadrant: CoveyQuadrant.q2,
+    );
+    await first.taskManager.addChecklistItem(task.id, 'Shoes');
+    await first.dispose();
+
+    final second = await start();
+    addTearDown(second.dispose);
+    final statement = await second.missionManager.getCurrentMissionStatement();
+    expect(statement!.currentText, 'Live well');
+    expect((await second.missionManager.getFocusAreas()).single.id, area.id);
+    final view = await second.prioritizationService.getQuadrantView();
+    expect(view[CoveyQuadrant.q2]!.single.title, 'Run');
+    final items = await second.taskManager.getChecklistItems(task.id);
+    expect(items.single.text, 'Shoes');
+  });
+}

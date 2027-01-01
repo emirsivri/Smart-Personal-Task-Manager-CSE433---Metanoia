@@ -16,23 +16,23 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
 ## Phase 1 — Core Offline-First MVP (RAD High Priority: FR-1, FR-2, FR-3)
 *Goal: Fully working offline desktop/mobile app with encrypted local DB, Mission Statement, Tasks, and Covey Matrix.*
 
-- [ ] **1.1 `LocalStorage` & `PlatformServices` core**:
+- [x] **1.1 `LocalStorage` & `PlatformServices` core**:
   - Implement `SecureKeyStore` (with in-memory fake for unit tests).
   - Implement `LocalDatabase` (SQLite + SQLCipher, WAL mode, versioned migration v1 matching `docs/spec/database-schema.md`).
   - Implement `ChangeLog` (atomic outbox recording inside DB transactions) and generic `Repository<T>` + concrete repositories for Mission, FocusArea, Task, Subtask, ChecklistItem.
-- [ ] **1.2 `MissionManagement` (FR-1 / UC-1)**:
+- [x] **1.2 `MissionManagement` (FR-1 / UC-1)**:
   - `MissionManager` facade, `MissionStatement`, `MissionStatementVersion`, `FocusArea`.
   - Enforce: non-empty text, immutable version history, `FocusArea` delete guard when active tasks exist.
   - Unit tests for UC-1 happy path + alternative flows 2a, 3a, 4a.
-- [ ] **1.3 `TaskManagement` (FR-2 / UC-2)**:
+- [x] **1.3 `TaskManagement` (FR-2 / UC-2)**:
   - `TaskManager` facade, `Task`, `Subtask`, `ChecklistItem`, `TaskFilter`, `TaskStatus`, `Priority`, `TaskChangedListener` observer.
   - Enforce: XOR linkage (Mission OR FocusArea), Task state machine, Completed-only irreversible Archive.
   - Unit tests for UC-2 happy path + alternative flows 1a, 1b, 1c, 5a + state machine transitions.
-- [ ] **1.4 `Prioritization` (FR-3 / UC-3)**:
+- [x] **1.4 `Prioritization` (FR-3 / UC-3)**:
   - `PrioritizationService` facade, `CoveyClassifier` (Strategy interface + default implementation), `ClassificationSuggestion`, `CoveyQuadrant`.
   - Enforce: `< 3 days` urgency rule, `High/Medium` importance rule, suggestion never mutates task until accepted/overridden, unclassified tasks excluded from `getQuadrantView()`.
   - Unit tests for all 4 quadrants, null dueDate, accept vs reject vs ignore.
-- [ ] **1.5 Core UI Screens (`UserInterface`)**:
+- [x] **1.5 Core UI Screens (`UserInterface`)**:
   - Responsive navigation shell (`Dashboard`, `Task List`, `Covey View`, `Mission Statement`).
   - `MissionStatementView` (including guided first-time wizard & read-only version history).
   - `TaskListView` & `TaskFormView` (persistent Mission Statement reference, XOR selector, Subtasks, Checklist, inline validation, Covey suggestion prompt).

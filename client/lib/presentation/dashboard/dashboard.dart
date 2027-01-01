@@ -3,3 +3,5 @@
 /// Allowed dependencies (facades only): `MissionManager`, `GTDService`, `TaskManager`,
 /// `CalendarSyncService`, `WeeklyReviewService`, `AuthService`.
 library;
+
+export 'dashboard_view.dart';

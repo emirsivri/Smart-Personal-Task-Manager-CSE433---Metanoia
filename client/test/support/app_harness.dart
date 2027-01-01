@@ -1,0 +1,111 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/app/app.dart';
+import 'package:sptm_client/application/mission_management/mission_management.dart';
+import 'package:sptm_client/application/prioritization/prioritization.dart';
+import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
+
+const wideWindow = Size(1280, 900);
+const phoneWindow = Size(400, 850);
+
+/// The whole app on top of an in-memory database.
+class AppHarness {
+  AppHarness._(this.tester, this.services);
+
+  /// Starts the app. [prepare] can create data beforehand.
+  static Future<AppHarness> start(
+    WidgetTester tester, {
+    Size window = wideWindow,
+    Future<void> Function(AppServices services)? prepare,
+  }) async {
+    tester.view
+      ..physicalSize = window
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final services = await AppServices.forDatabase(LocalDatabase.inMemory());
+    addTearDown(services.dispose);
+    await prepare?.call(services);
+    await tester.pumpWidget(SptmApp(services: services));
+    await tester.pumpAndSettle();
+    return AppHarness._(tester, services);
+  }
+
+  final WidgetTester tester;
+  final AppServices services;
+
+  MissionManager get missions => services.missionManager;
+  TaskManager get tasks => services.taskManager;
+  PrioritizationService get prioritization => services.prioritizationService;
+
+  Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapText(String text) => tap(find.text(text));
+
+  Future<void> enter(String label, String text) async {
+    final field = find.widgetWithText(TextField, label);
+    await tester.ensureVisible(field);
+    await tester.enterText(field, text);
+    await tester.pumpAndSettle();
+  }
+
+  /// Opens one of the four main views.
+  Future<void> goTo(String destination) => tap(
+    find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is NavigationRail || widget is NavigationBar,
+      ),
+      matching: find.text(destination),
+    ),
+  );
+
+  /// Chooses [option] in the dropdown labelled [label].
+  Future<void> choose(String label, String option) async {
+    await tap(
+      find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is DropdownButtonFormField,
+        ),
+      ),
+    );
+    // The open menu comes after the button, which may show the same text.
+    await tester.tap(find.text(option).last);
+    await tester.pumpAndSettle();
+  }
+}
+
+/// Creates a task that is linked to the Mission Statement or [focusAreaId].
+Future<Task> createTask(
+  AppServices services,
+  String title, {
+  Priority priority = Priority.medium,
+  DateTime? dueDate,
+  String? focusAreaId,
+  CoveyQuadrant? quadrant,
+  TaskStatus status = TaskStatus.notStarted,
+}) async {
+  final statement = await services.missionManager.getCurrentMissionStatement();
+  final manager = services.taskManager;
+  var task = await manager.createTask(
+    TaskData(
+      title: title,
+      priority: priority,
+      dueDate: dueDate,
+      missionStatementId: focusAreaId == null ? statement!.id : null,
+      focusAreaId: focusAreaId,
+    ),
+  );
+  if (quadrant != null) {
+    task = await manager.setQuadrant(task.id, quadrant);
+  }
+  if (status == TaskStatus.completed) {
+    task = await manager.changeStatus(task.id, TaskStatus.inProgress);
+  }
+  return status == task.status ? task : manager.changeStatus(task.id, status);
+}

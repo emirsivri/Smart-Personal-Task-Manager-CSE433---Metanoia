@@ -26,7 +26,6 @@ client/.pub-cache/
 client/.pub/
 client/build/
 client/coverage/
-client/**/*.g.dart
 client/**/*.freezed.dart
 client/android/.gradle/
 client/android/local.properties
