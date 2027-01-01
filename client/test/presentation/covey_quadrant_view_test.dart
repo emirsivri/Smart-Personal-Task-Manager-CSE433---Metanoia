@@ -94,6 +94,31 @@ void main() {
     }),
   );
 
+  testWidgets('filters by Context', (tester) async {
+    final app = await AppHarness.start(
+      tester,
+      prepare: (services) async {
+        await prepare(services);
+        final home = await services.gtdService.createContext('@home');
+        await createTask(
+          services,
+          'Clean',
+          quadrant: CoveyQuadrant.q3,
+          contextIds: [home.id],
+        );
+      },
+    );
+    await app.goTo('Covey View');
+
+    await app.choose('Context', '@home');
+    expect(find.text('Clean'), findsOneWidget);
+    expect(find.text('Run'), findsNothing);
+    expect(find.text('Read'), findsNothing);
+
+    await app.choose('Context', 'All');
+    expect(find.text('Run'), findsOneWidget);
+  });
+
   testWidgets('filters by Focus Area and labels the quadrants', (tester) async {
     final semantics = tester.ensureSemantics();
     final app = await AppHarness.start(tester, prepare: prepare);

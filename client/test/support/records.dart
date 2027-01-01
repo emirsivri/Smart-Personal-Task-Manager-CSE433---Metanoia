@@ -8,6 +8,20 @@ const missionId = ownerId;
 /// Creation time of all test records.
 final createdAt = DateTime.utc(2026, 12, 1, 9);
 
+const otherOwnerId = '00000000-0000-4000-8000-000000000002';
+
+Future<void> insertOtherUser(LocalDatabase database) => database
+    .into(database.userAccounts)
+    .insert(
+      UserAccountsCompanion.insert(
+        id: otherOwnerId,
+        name: 'Grace',
+        email: 'grace@example.com',
+        authProvider: 'LOCAL',
+        updatedAt: createdAt,
+      ),
+    );
+
 Future<void> insertUser(LocalDatabase database) => database
     .into(database.userAccounts)
     .insert(
@@ -104,6 +118,35 @@ SubtaskRecord subtask(String id, String taskId, {int position = 0}) =>
       version: 0,
       deleted: false,
     );
+
+InboxItemRecord inboxItem(
+  String id, {
+  String owner = ownerId,
+  DateTime? capturedOn,
+  bool processed = false,
+}) => InboxItemRecord(
+  id: id,
+  ownerId: owner,
+  content: 'Call the bank',
+  capturedOn: capturedOn ?? createdAt,
+  processed: processed,
+  updatedAt: createdAt,
+  version: 0,
+  deleted: false,
+);
+
+ContextRecord contextRecord(
+  String id, {
+  String owner = ownerId,
+  String name = '@home',
+}) => ContextRecord(
+  id: id,
+  ownerId: owner,
+  name: name,
+  updatedAt: createdAt,
+  version: 0,
+  deleted: false,
+);
 
 ChecklistItemRecord checklistItem(
   String id,

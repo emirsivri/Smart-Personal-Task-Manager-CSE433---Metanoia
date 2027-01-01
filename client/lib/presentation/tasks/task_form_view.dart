@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
-import 'package:sptm_client/presentation/tasks/add_item_field.dart';
 import 'package:sptm_client/presentation/widgets/widgets.dart';
 
 /// The target of a task. A single choice between all targets makes it
@@ -15,37 +15,46 @@ typedef _TaskFormData = ({
   Task? task,
   List<Subtask> subtasks,
   List<ChecklistItem> checklistItems,
+  List<Context> contexts,
 });
 
-/// Creates a task or edits an existing one (UC-2), and then suggests a quadrant
-/// for it (UC-3).
+/// Creates a task, converts an InboxItem to one (UC-4) or edits an existing one
+/// (UC-2), and then suggests a quadrant for it (UC-3).
 class TaskFormView extends StatefulWidget {
   const TaskFormView({
     super.key,
     required this.missionManager,
     required this.taskManager,
     required this.prioritizationService,
+    required this.gtdService,
     required this.onOpenMission,
     this.taskId,
-  });
+    this.inboxItem,
+  }) : assert(taskId == null || inboxItem == null);
 
   final MissionManager missionManager;
   final TaskManager taskManager;
   final PrioritizationService prioritizationService;
+  final GTDService gtdService;
   final VoidCallback onOpenMission;
 
   /// Null to create a new task.
   final String? taskId;
+
+  /// The item that the new task is created from, if any.
+  final InboxItem? inboxItem;
 
   @override
   State<TaskFormView> createState() => _TaskFormViewState();
 }
 
 class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
-  final _title = TextEditingController();
+  late final _title = TextEditingController(text: widget.inboxItem?.text);
   final _description = TextEditingController();
   final _location = TextEditingController();
   var _priority = Priority.medium;
+  var _isNextAction = false;
+  final _contextIds = <String>{};
   _Link? _link;
 
   /// In local time.
@@ -53,6 +62,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
 
   /// The task as it was when the form was opened.
   Task? _original;
+  var _originalContextIds = const <String>{};
   var _isInitialized = false;
   var _isSaving = false;
   var _invalidFields = <String>{};
@@ -72,6 +82,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
     final taskId = widget.taskId;
     final statement = await missionManager.getCurrentMissionStatement();
     final focusAreas = sortFocusAreas(await missionManager.getFocusAreas());
+    final contexts = await widget.gtdService.getContexts();
     if (taskId == null) {
       return (
         statement: statement,
@@ -79,6 +90,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
         task: null,
         subtasks: const <Subtask>[],
         checklistItems: const <ChecklistItem>[],
+        contexts: contexts,
       );
     }
     final task = await taskManager.getTaskById(taskId);
@@ -87,10 +99,13 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
     }
     final subtasks = await taskManager.getSubtasks(taskId);
     final checklistItems = await taskManager.getChecklistItems(taskId);
+    final assigned = await widget.gtdService.getContextsForTask(taskId);
     // Later loads must not overwrite what the user is typing.
     if (mounted && !_isInitialized) {
       _isInitialized = true;
       _initialize(task, focusAreas);
+      _originalContextIds = {for (final item in assigned) item.id};
+      _contextIds.addAll(_originalContextIds);
     }
     return (
       statement: statement,
@@ -98,6 +113,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
       task: task,
       subtasks: subtasks,
       checklistItems: checklistItems,
+      contexts: contexts,
     );
   }
 
@@ -107,6 +123,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
     _description.text = task.description;
     _location.text = task.location ?? '';
     _priority = task.priority;
+    _isNextAction = task.nextAction;
     _dueDate = task.dueDate?.toLocal();
     final isRemovedArea =
         task.focusAreaId != null &&
@@ -135,9 +152,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
     setState(() => _isSaving = true);
     await runAction(context, () async {
       try {
-        final saved = original == null
-            ? await widget.taskManager.createTask(data)
-            : await widget.taskManager.updateTask(original.id, data);
+        final saved = await _store(data);
         if (!mounted) {
           return;
         }
@@ -158,6 +173,34 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
     if (mounted) {
       setState(() => _isSaving = false);
     }
+  }
+
+  Future<Task> _store(TaskData data) async {
+    final gtdService = widget.gtdService;
+    final item = widget.inboxItem;
+    if (item != null) {
+      return gtdService.convertToTask(
+        item.id,
+        data,
+        contextIds: _contextIds.toList(),
+        markAsNextAction: _isNextAction,
+      );
+    }
+    final original = _original;
+    final saved = original == null
+        ? await widget.taskManager.createTask(data)
+        : await widget.taskManager.updateTask(original.id, data);
+    // If a step below fails, saving again must not create a second task.
+    _original = saved;
+    for (final id in _contextIds.difference(_originalContextIds)) {
+      await gtdService.assignContext(saved.id, id);
+    }
+    for (final id in _originalContextIds.difference(_contextIds)) {
+      await gtdService.removeContext(saved.id, id);
+    }
+    return saved.nextAction == _isNextAction
+        ? saved
+        : gtdService.markNextAction(saved.id, nextAction: _isNextAction);
   }
 
   Future<void> _pickDate() async {
@@ -210,7 +253,13 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.taskId == null ? 'New Task' : 'Task Details'),
+      title: Text(
+        widget.taskId != null
+            ? 'Task Details'
+            : widget.inboxItem != null
+            ? 'New Task from Inbox'
+            : 'New Task',
+      ),
     ),
     body: SafeArea(child: super.build(context)),
   );
@@ -241,6 +290,7 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
                   ),
                 ),
               ..._buildFields(data, isEditable: isEditable),
+              _buildGtd(data.contexts, isEditable: isEditable),
               if (isEditable)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
@@ -382,6 +432,55 @@ class _TaskFormViewState extends LoadedState<TaskFormView, _TaskFormData> {
       ),
     ];
   }
+
+  Widget _buildGtd(List<Context> contexts, {required bool isEditable}) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          SwitchListTile(
+            value: _isNextAction,
+            onChanged: isEditable
+                ? (value) => setState(() => _isNextAction = value)
+                : null,
+            title: const Text('Next Action'),
+            subtitle: const Text('Can be worked on next'),
+            contentPadding: EdgeInsets.zero,
+          ),
+          const Text('Contexts'),
+          if (contexts.isEmpty)
+            const Text('No Contexts yet, such as @home or @phone.')
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final item in contexts)
+                  FilterChip(
+                    label: Text(item.name),
+                    selected: _contextIds.contains(item.id),
+                    onSelected: isEditable
+                        ? (selected) => setState(
+                            () => selected
+                                ? _contextIds.add(item.id)
+                                : _contextIds.remove(item.id),
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+          if (isEditable)
+            AddItemField(
+              label: 'New Context',
+              buttonLabel: 'Add Context',
+              onAdd: (name) async {
+                final created = await widget.gtdService.createContext(name);
+                _contextIds.add(created.id);
+                await reload();
+              },
+            ),
+        ],
+      );
 
   Widget _buildSubtasks(Task task, List<Subtask> subtasks) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -31,6 +31,10 @@ void main() {
       quadrant: CoveyQuadrant.q2,
     );
     await first.taskManager.addChecklistItem(task.id, 'Shoes');
+    final home = await first.gtdService.createContext('@home');
+    await first.gtdService.assignContext(task.id, home.id);
+    await first.gtdService.markNextAction(task.id);
+    await first.gtdService.captureInboxItem('Call the bank');
     await first.dispose();
 
     final second = await start();
@@ -42,5 +46,8 @@ void main() {
     expect(view[CoveyQuadrant.q2]!.single.title, 'Run');
     final items = await second.taskManager.getChecklistItems(task.id);
     expect(items.single.text, 'Shoes');
+    final gtd = second.gtdService;
+    expect((await gtd.getNextActions(home.id)).single.id, task.id);
+    expect((await gtd.getUnprocessedItems()).single.text, 'Call the bank');
   });
 }

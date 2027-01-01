@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/presentation/widgets/widgets.dart';
 
@@ -9,6 +10,7 @@ class TaskCard extends StatelessWidget {
     super.key,
     required this.task,
     required this.linkLabel,
+    required this.contexts,
     required this.nextStatuses,
     required this.onOpen,
     required this.onChangeStatus,
@@ -19,6 +21,7 @@ class TaskCard extends StatelessWidget {
 
   final Task task;
   final String linkLabel;
+  final List<Context> contexts;
   final Set<TaskStatus> nextStatuses;
   final VoidCallback onOpen;
   final ValueChanged<TaskStatus> onChangeStatus;
@@ -53,22 +56,29 @@ class TaskCard extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          _Badge(Icons.flag_outlined, linkLabel),
-                          _Badge(
+                          LabelBadge(Icons.flag_outlined, linkLabel),
+                          LabelBadge(
                             Icons.priority_high,
                             '${task.priority.label} priority',
                           ),
-                          _Badge(
+                          LabelBadge(
                             Icons.grid_view,
                             task.quadrant?.shortLabel ?? 'Unclassified',
                           ),
                           if (dueDate != null)
-                            _Badge(
+                            LabelBadge(
                               Icons.event,
                               'Due ${formatDateTime(dueDate)}',
                             ),
+                          for (final item in contexts)
+                            LabelBadge(Icons.alternate_email, item.name),
+                          if (task.nextAction)
+                            const LabelBadge(Icons.bolt, 'Next Action'),
                           if (task.archived)
-                            const _Badge(Icons.archive_outlined, 'Archived'),
+                            const LabelBadge(
+                              Icons.archive_outlined,
+                              'Archived',
+                            ),
                         ],
                       ),
                     ],
@@ -128,32 +138,4 @@ class TaskCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge(this.icon, this.text);
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          Icon(icon, size: 14),
-          Flexible(
-            child: Text(text, style: Theme.of(context).textTheme.labelMedium),
-          ),
-        ],
-      ),
-    ),
-  );
 }

@@ -4,6 +4,7 @@ import 'package:sptm_client/app/app.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/presentation/covey/covey.dart';
 import 'package:sptm_client/presentation/tasks/tasks.dart';
+import 'package:sptm_client/presentation/widgets/widgets.dart';
 
 import '../support/app_harness.dart';
 
@@ -210,6 +211,73 @@ void main() {
     });
   });
 
+  testWidgets('UC-4 6a: Contexts and Next Action are edited in the form', (
+    tester,
+  ) async {
+    final app = await AppHarness.start(
+      tester,
+      prepare: (services) async {
+        await writeMission(services);
+        final home = await services.gtdService.createContext('@home');
+        await createTask(services, 'Run', contextIds: [home.id]);
+      },
+    );
+    await app.goTo('Task List');
+    expect(find.text('Next Action'), findsNothing);
+    await app.tapText('Run');
+
+    Finder chip(String name) => find.widgetWithText(FilterChip, name);
+    expect(tester.widget<FilterChip>(chip('@home')).selected, isTrue);
+    await app.tap(chip('@home'));
+    await app.enter('New Context', '@HOME');
+    await app.tapText('Add Context');
+    expect(
+      find.text('There already is a Context named "@home".'),
+      findsOneWidget,
+    );
+    await app.enter('New Context', '@park');
+    await app.tapText('Add Context');
+    expect(tester.widget<FilterChip>(chip('@park')).selected, isTrue);
+    await app.tapText('Next Action');
+    await app.tapText('Save Task');
+
+    expect(find.byType(TaskFormView), findsNothing);
+    expect(find.text('Next Action'), findsOneWidget);
+    final task = (await app.gtd.getNextActions()).single;
+    expect(
+      [for (final c in await app.gtd.getContextsForTask(task.id)) c.name],
+      ['@park'],
+    );
+
+    await app.tapText('Run');
+    await app.tapText('Next Action');
+    await app.tapText('Save Task');
+    expect(await app.gtd.getNextActions(), isEmpty);
+  });
+
+  testWidgets('a new task gets its Contexts and Next Action flag', (
+    tester,
+  ) async {
+    final app = await AppHarness.start(
+      tester,
+      window: phoneWindow,
+      prepare: (services) async {
+        await writeMission(services);
+        await services.gtdService.createContext('@home');
+      },
+    );
+    await app.tapText('New Task');
+    await app.enter('Title', 'Clean');
+    await app.choose('Linked to', 'Mission Statement');
+    await app.tapText('@home');
+    await app.tapText('Next Action');
+    await app.tapText('Save Task');
+    await app.tapText('Skip');
+
+    final home = (await app.gtd.getContexts()).single;
+    expect((await app.gtd.getNextActions(home.id)).single.title, 'Clean');
+  });
+
   group('TaskListView', () {
     testWidgets('changes the status and archives completed tasks', (
       tester,
@@ -320,7 +388,13 @@ void main() {
         prepare: (services) async {
           await writeMission(services);
           final area = await services.missionManager.addFocusArea('Health');
-          await createTask(services, 'Run', focusAreaId: area.id);
+          final home = await services.gtdService.createContext('@home');
+          await createTask(
+            services,
+            'Run',
+            focusAreaId: area.id,
+            contextIds: [home.id],
+          );
           await createTask(services, 'Read', status: TaskStatus.deferred);
           await createTask(services, 'Pay', dueDate: DateTime(2001));
         },
@@ -345,6 +419,10 @@ void main() {
       await app.choose('Focus Area', 'Health');
       expectShown({'Run'});
       await app.choose('Focus Area', 'All');
+      await app.choose('Context', '@home');
+      expectShown({'Run'});
+      expect(find.widgetWithText(LabelBadge, '@home'), findsOneWidget);
+      await app.choose('Context', 'All');
       await app.choose('Status', 'Deferred');
       expectShown({'Read'});
       await app.choose('Status', 'All');

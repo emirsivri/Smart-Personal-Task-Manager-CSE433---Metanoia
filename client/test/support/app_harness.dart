@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/app/app.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
@@ -36,6 +37,7 @@ class AppHarness {
 
   MissionManager get missions => services.missionManager;
   TaskManager get tasks => services.taskManager;
+  GTDService get gtd => services.gtdService;
   PrioritizationService get prioritization => services.prioritizationService;
 
   Future<void> tap(Finder finder) async {
@@ -54,13 +56,13 @@ class AppHarness {
     await tester.pumpAndSettle();
   }
 
-  /// Opens one of the four main views.
+  /// Opens one of the main views. Their labels may end in a count.
   Future<void> goTo(String destination) => tap(
     find.descendant(
       of: find.byWidgetPredicate(
         (widget) => widget is NavigationRail || widget is NavigationBar,
       ),
-      matching: find.text(destination),
+      matching: find.textContaining(destination),
     ),
   );
 
@@ -89,6 +91,8 @@ Future<Task> createTask(
   String? focusAreaId,
   CoveyQuadrant? quadrant,
   TaskStatus status = TaskStatus.notStarted,
+  bool nextAction = false,
+  List<String> contextIds = const [],
 }) async {
   final statement = await services.missionManager.getCurrentMissionStatement();
   final manager = services.taskManager;
@@ -103,6 +107,12 @@ Future<Task> createTask(
   );
   if (quadrant != null) {
     task = await manager.setQuadrant(task.id, quadrant);
+  }
+  if (nextAction) {
+    task = await manager.setNextAction(task.id, true);
+  }
+  for (final id in contextIds) {
+    await services.gtdService.assignContext(task.id, id);
   }
   if (status == TaskStatus.completed) {
     task = await manager.changeStatus(task.id, TaskStatus.inProgress);

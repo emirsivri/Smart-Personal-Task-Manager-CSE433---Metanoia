@@ -26,7 +26,7 @@ Bu dosya, **Smart Personal Task Manager (SPTM)** projesinin faz bazlı ilerleyi�
 | **FR-1** Mission Statement + sürüm geçmişi + Focus Areas | UC-1 | **Tamamlandı** | Phase 1 |
 | **FR-2** Görev CRUD, XOR bağlantısı, Subtask, Checklist, Arşiv | UC-2 | **Tamamlandı** | Phase 1 |
 | **FR-3** Covey 4-Kadran Matrisi & Öneri–Onay akışı | UC-3 | **Tamamlandı** | Phase 1 |
-| **FR-4** GTD Inbox, Contexts, Next Actions | UC-4 | **Sıradaki** | Phase 2 |
+| **FR-4** GTD Inbox, Contexts, Next Actions | UC-4 | **Tamamlandı** | Phase 2 |
 | **FR-5** Çift yönlü takvim senkronizasyonu & Randevudan görev | UC-5 | Beklemede | Phase 4 |
 | **FR-6** Görev durumu, süre kaydı (`TimeSpentEntry`) & İlerleme | UC-6 | **Sıradaki** | Phase 2 |
 | **FR-7** Arşiv & Görsel raporlar (Gün/Hafta/Ay) | UC-6 | Kısmi (Arşiv tamam, Raporlar Phase 2) | Phase 1 & 2 |

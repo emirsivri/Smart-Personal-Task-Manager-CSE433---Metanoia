@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
@@ -15,6 +16,7 @@ class AppServices {
     required this.missionManager,
     required this.taskManager,
     required this.prioritizationService,
+    required this.gtdService,
   });
 
   /// Opens the encrypted database of this device.
@@ -57,6 +59,13 @@ class AppServices {
       missionManager: missionManager,
       taskManager: taskManager,
       prioritizationService: PrioritizationService(tasks: taskManager),
+      gtdService: GTDService(
+        ownerId: ownerId,
+        tasks: taskManager,
+        inboxItems: InboxItemRepository(database, changeLog),
+        contexts: ContextRepository(database, changeLog),
+        taskContexts: TaskContextRepository(database, changeLog),
+      ),
     );
   }
 
@@ -64,6 +73,7 @@ class AppServices {
   final MissionManager missionManager;
   final TaskManager taskManager;
   final PrioritizationService prioritizationService;
+  final GTDService gtdService;
 
   Future<void> dispose() => _database.close();
 }

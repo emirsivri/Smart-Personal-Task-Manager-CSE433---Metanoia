@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/app/app_services.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/presentation/covey/covey.dart';
 import 'package:sptm_client/presentation/dashboard/dashboard.dart';
+import 'package:sptm_client/presentation/inbox/inbox.dart';
 import 'package:sptm_client/presentation/mission/mission.dart';
 import 'package:sptm_client/presentation/tasks/tasks.dart';
 
 enum _Destination {
   dashboard('Dashboard', Icons.dashboard_outlined),
+  inbox('Inbox', Icons.inbox_outlined),
   taskList('Task List', Icons.checklist),
   coveyView('Covey View', Icons.grid_view),
   missionStatement('Mission Statement', Icons.flag_outlined);
@@ -27,7 +32,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> implements GtdChangedListener {
   /// From this width on, the navigation is a sidebar.
   static const _wideWidth = 840.0;
 
@@ -39,42 +44,96 @@ class _AppShellState extends State<AppShell> {
   /// The Focus Area that the Task List initially shows.
   String? _focusAreaId;
 
+  /// The number of unprocessed InboxItems.
+  var _inboxCount = 0;
+  var _latestCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.gtdService.subscribe(this);
+    unawaited(_countInbox());
+  }
+
+  @override
+  void dispose() {
+    widget.services.gtdService.unsubscribe(this);
+    super.dispose();
+  }
+
+  @override
+  void onGtdChanged() => unawaited(_countInbox());
+
+  Future<void> _countInbox() async {
+    final request = ++_latestCount;
+    final items = await widget.services.gtdService.getUnprocessedItems();
+    // A later request knows the newer count.
+    if (mounted && request == _latestCount) {
+      setState(() => _inboxCount = items.length);
+    }
+  }
+
+  String _labelOf(_Destination destination) =>
+      destination == _Destination.inbox && _inboxCount > 0
+      ? '${destination.label} ($_inboxCount)'
+      : destination.label;
+
   void _goTo(_Destination destination, {String? focusAreaId}) => setState(() {
     _destination = destination;
     _focusAreaId = focusAreaId;
   });
 
-  Future<void> _openTask([String? taskId]) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (formContext) => TaskFormView(
-        missionManager: widget.services.missionManager,
-        taskManager: widget.services.taskManager,
-        prioritizationService: widget.services.prioritizationService,
-        taskId: taskId,
-        onOpenMission: () {
-          Navigator.of(formContext).pop();
-          _goTo(_Destination.missionStatement);
-        },
-      ),
-    ),
+  Future<void> _capture() => showDialog<void>(
+    context: context,
+    builder: (_) => CaptureDialog(gtdService: widget.services.gtdService),
   );
 
+  Future<void> _openTask([String? taskId]) => _openForm(taskId: taskId);
+
+  Future<void> _openForm({String? taskId, InboxItem? inboxItem}) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (formContext) => TaskFormView(
+            missionManager: widget.services.missionManager,
+            taskManager: widget.services.taskManager,
+            prioritizationService: widget.services.prioritizationService,
+            gtdService: widget.services.gtdService,
+            taskId: taskId,
+            inboxItem: inboxItem,
+            onOpenMission: () {
+              Navigator.of(formContext).pop();
+              _goTo(_Destination.missionStatement);
+            },
+          ),
+        ),
+      );
+
   Widget _buildView() {
-    final AppServices(:missionManager, :taskManager, :prioritizationService) =
-        widget.services;
+    final AppServices(
+      :missionManager,
+      :taskManager,
+      :prioritizationService,
+      :gtdService,
+    ) = widget.services;
     return switch (_destination) {
       _Destination.dashboard => DashboardView(
         missionManager: missionManager,
         taskManager: taskManager,
+        gtdService: gtdService,
         onOpenTask: _openTask,
         onOpenMission: () => _goTo(_Destination.missionStatement),
         onOpenCoveyView: () => _goTo(_Destination.coveyView),
         onOpenFocusArea: (id) => _goTo(_Destination.taskList, focusAreaId: id),
       ),
+      _Destination.inbox => InboxView(
+        gtdService: gtdService,
+        onConvert: (item) => _openForm(inboxItem: item),
+      ),
       _Destination.taskList => TaskListView(
         missionManager: missionManager,
         taskManager: taskManager,
         prioritizationService: prioritizationService,
+        gtdService: gtdService,
         initialFocusAreaId: _focusAreaId,
         onOpenTask: _openTask,
         onOpenMission: () => _goTo(_Destination.missionStatement),
@@ -83,6 +142,7 @@ class _AppShellState extends State<AppShell> {
         missionManager: missionManager,
         taskManager: taskManager,
         prioritizationService: prioritizationService,
+        gtdService: gtdService,
         onOpenTask: _openTask,
         onOpenTaskList: () => _goTo(_Destination.taskList),
       ),
@@ -104,6 +164,19 @@ class _AppShellState extends State<AppShell> {
         ),
         backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
         actions: [
+          if (isWide)
+            OutlinedButton.icon(
+              onPressed: _capture,
+              icon: const Icon(Icons.add),
+              label: const Text('Capture'),
+            )
+          else
+            IconButton.outlined(
+              onPressed: _capture,
+              tooltip: 'Capture',
+              icon: const Icon(Icons.move_to_inbox),
+            ),
+          const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: _openTask,
             icon: const Icon(Icons.add),
@@ -132,7 +205,7 @@ class _AppShellState extends State<AppShell> {
                     for (final destination in _Destination.values)
                       NavigationRailDestination(
                         icon: Icon(destination.icon),
-                        label: Text(destination.label),
+                        label: Text(_labelOf(destination)),
                       ),
                   ],
                 ),
@@ -151,7 +224,7 @@ class _AppShellState extends State<AppShell> {
                 for (final destination in _Destination.values)
                   NavigationDestination(
                     icon: Icon(destination.icon),
-                    label: destination.label,
+                    label: _labelOf(destination),
                   ),
               ],
             ),

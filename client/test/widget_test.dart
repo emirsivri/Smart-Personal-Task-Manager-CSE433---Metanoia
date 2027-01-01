@@ -80,6 +80,8 @@ void main() {
       );
       expect(find.byType(navigation), findsOneWidget);
 
+      await app.goTo('Inbox');
+      expect(find.text('Your Inbox is empty.'), findsOneWidget);
       await app.goTo('Task List');
       expect(find.text('Search tasks'), findsOneWidget);
       await app.goTo('Covey View');

@@ -3,9 +3,12 @@
 /// Allowed dependencies: Application facades only.
 library;
 
+export 'add_item_field.dart';
 export 'checklist.dart';
 export 'classification_suggestion_dialog.dart';
+export 'context_filter.dart';
 export 'dialogs.dart';
+export 'label_badge.dart';
 export 'labels.dart';
 export 'loaded_state.dart';
 export 'mission_banner.dart';

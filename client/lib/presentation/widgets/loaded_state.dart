@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/presentation/widgets/dialogs.dart';
 
@@ -8,7 +9,7 @@ import 'package:sptm_client/presentation/widgets/dialogs.dart';
 ///
 /// While reloading, the previous data stays visible.
 abstract class LoadedState<W extends StatefulWidget, D> extends State<W>
-    implements TaskChangedListener {
+    implements TaskChangedListener, GtdChangedListener {
   D? _data;
   String? _error;
   var _latestRequest = 0;
@@ -20,21 +21,29 @@ abstract class LoadedState<W extends StatefulWidget, D> extends State<W>
   /// The data is reloaded whenever a task of this manager changes.
   TaskManager? get observedTasks => null;
 
+  /// The data is reloaded whenever this service announces a change.
+  GTDService? get observedGtd => null;
+
   @override
   void initState() {
     super.initState();
     observedTasks?.subscribe(this);
+    observedGtd?.subscribe(this);
     unawaited(reload());
   }
 
   @override
   void dispose() {
     observedTasks?.unsubscribe(this);
+    observedGtd?.unsubscribe(this);
     super.dispose();
   }
 
   @override
   void onTaskChanged(Task task) => unawaited(reload());
+
+  @override
+  void onGtdChanged() => unawaited(reload());
 
   Future<void> reload() async {
     final request = ++_latestRequest;
