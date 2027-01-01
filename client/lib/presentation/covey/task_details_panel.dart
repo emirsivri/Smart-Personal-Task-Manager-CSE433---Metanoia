@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
 import 'package:sptm_client/presentation/widgets/widgets.dart';
 
@@ -7,6 +8,8 @@ typedef _DetailsData = ({
   Task task,
   String linkLabel,
   List<ChecklistItem> checklistItems,
+  double checklistCompletion,
+  Duration timeSpent,
 });
 
 /// Details of the task that is selected in the matrix.
@@ -16,6 +19,7 @@ class TaskDetailsPanel extends StatefulWidget {
     required this.taskId,
     required this.missionManager,
     required this.taskManager,
+    required this.progressService,
     required this.onMove,
     required this.onOpenTask,
   });
@@ -23,6 +27,7 @@ class TaskDetailsPanel extends StatefulWidget {
   final String taskId;
   final MissionManager missionManager;
   final TaskManager taskManager;
+  final ProgressService progressService;
   final void Function(Task task, CoveyQuadrant quadrant) onMove;
   final OpenTask onOpenTask;
 
@@ -33,7 +38,7 @@ class TaskDetailsPanel extends StatefulWidget {
 class _TaskDetailsPanelState
     extends LoadedState<TaskDetailsPanel, _DetailsData> {
   @override
-  TaskManager get observedTasks => widget.taskManager;
+  ProgressService get observedProgress => widget.progressService;
 
   @override
   Future<_DetailsData> load() async {
@@ -45,6 +50,10 @@ class _TaskDetailsPanelState
       task: task,
       linkLabel: linkLabel(task, await widget.missionManager.getFocusAreas()),
       checklistItems: await widget.taskManager.getChecklistItems(task.id),
+      checklistCompletion: await widget.progressService.getChecklistCompletion(
+        task.id,
+      ),
+      timeSpent: await widget.progressService.getTotalTimeSpent(task.id),
     );
   }
 
@@ -79,9 +88,11 @@ class _TaskDetailsPanelState
           _Detail('Quadrant', task.quadrant?.label ?? 'Unclassified'),
           _Detail('Due', dueDate == null ? '—' : formatDateTime(dueDate)),
           _Detail('Linked to', data.linkLabel),
+          _Detail('Time spent', formatDuration(data.timeSpent)),
           const SectionTitle('Checklist'),
           Checklist(
             items: data.checklistItems,
+            completion: data.checklistCompletion,
             onToggle: task.archived ? null : _toggle,
           ),
           PopupMenuButton<CoveyQuadrant>(

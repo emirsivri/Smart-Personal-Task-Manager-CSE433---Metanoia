@@ -6,4 +6,5 @@
 library;
 
 export 'flutter_secure_key_store.dart';
+export 'notification_scheduler.dart';
 export 'secure_key_store.dart';

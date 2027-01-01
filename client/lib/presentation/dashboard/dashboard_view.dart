@@ -1,12 +1,20 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 import 'package:sptm_client/presentation/widgets/widgets.dart';
 
 typedef _DashboardData = ({
   MissionStatement? statement,
   List<FocusArea> focusAreas,
   List<Task> tasks,
+  List<Task> nextActions,
+  List<Context> contexts,
+  Map<String, List<Context>> contextsByTask,
+  int inboxCount,
+  ReviewSchedule reviewSchedule,
+  bool isReviewDue,
 });
 
 /// Overview of the Mission Statement, Focus Areas and tasks (RAD Figure 5).
@@ -15,34 +23,55 @@ class DashboardView extends StatefulWidget {
     super.key,
     required this.missionManager,
     required this.taskManager,
+    required this.gtdService,
+    required this.weeklyReviewService,
     required this.onOpenTask,
     required this.onOpenMission,
     required this.onOpenCoveyView,
     required this.onOpenFocusArea,
+    required this.onStartReview,
   });
 
   final MissionManager missionManager;
   final TaskManager taskManager;
+  final GTDService gtdService;
+  final WeeklyReviewService weeklyReviewService;
   final OpenTask onOpenTask;
   final VoidCallback onOpenMission;
   final VoidCallback onOpenCoveyView;
 
   /// Receives the id of the Focus Area whose tasks are to be shown.
   final ValueChanged<String> onOpenFocusArea;
+  final VoidCallback onStartReview;
 
   @override
   State<DashboardView> createState() => _DashboardViewState();
 }
 
 class _DashboardViewState extends LoadedState<DashboardView, _DashboardData> {
+  /// Restricts the Next Actions.
+  String? _contextId;
+
   @override
   TaskManager get observedTasks => widget.taskManager;
+
+  @override
+  GTDService get observedGtd => widget.gtdService;
+
+  @override
+  WeeklyReviewService get observedReview => widget.weeklyReviewService;
 
   @override
   Future<_DashboardData> load() async => (
     statement: await widget.missionManager.getCurrentMissionStatement(),
     focusAreas: sortFocusAreas(await widget.missionManager.getFocusAreas()),
     tasks: await widget.taskManager.findTasks(),
+    nextActions: sortTasks(await widget.gtdService.getNextActions(_contextId)),
+    contexts: await widget.gtdService.getContexts(),
+    contextsByTask: await widget.gtdService.getContextsByTask(),
+    inboxCount: (await widget.gtdService.getUnprocessedItems()).length,
+    reviewSchedule: await widget.weeklyReviewService.getReviewSchedule(),
+    isReviewDue: await widget.weeklyReviewService.isReviewReminderDue(),
   );
 
   @override
@@ -59,6 +88,12 @@ class _DashboardViewState extends LoadedState<DashboardView, _DashboardData> {
           statement: data.statement,
           onOpenMission: widget.onOpenMission,
         ),
+        if (data.isReviewDue)
+          _ReviewReminder(
+            schedule: data.reviewSchedule,
+            inboxCount: data.inboxCount,
+            onStart: widget.onStartReview,
+          ),
         const SizedBox(height: 4),
         const SectionTitle('Focus Areas'),
         if (data.focusAreas.isEmpty)
@@ -82,6 +117,20 @@ class _DashboardViewState extends LoadedState<DashboardView, _DashboardData> {
                 ),
             ],
           ),
+        const SizedBox(height: 4),
+        _NextActionsCard(
+          tasks: data.nextActions,
+          contextsByTask: data.contextsByTask,
+          filter: ContextFilter(
+            contexts: data.contexts,
+            selectedId: _contextId,
+            onChanged: (id) {
+              setState(() => _contextId = id);
+              reload();
+            },
+          ),
+          onOpenTask: widget.onOpenTask,
+        ),
         const SizedBox(height: 4),
         const SectionTitle('Task Summary'),
         Wrap(
@@ -121,6 +170,123 @@ class _DashboardViewState extends LoadedState<DashboardView, _DashboardData> {
       ],
     ),
   );
+}
+
+class _ReviewReminder extends StatelessWidget {
+  const _ReviewReminder({
+    required this.schedule,
+    required this.inboxCount,
+    required this.onStart,
+  });
+
+  final ReviewSchedule schedule;
+  final int inboxCount;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final time = formatTime(schedule.hour, schedule.minute);
+    final items = inboxCount == 1 ? 'Inbox item' : 'Inbox items';
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Weekly Review reminder',
+      child: Card(
+        color: Theme.of(context).colorScheme.tertiaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              Text(
+                'Weekly Review due ${schedule.day.label} $time · '
+                '$inboxCount unprocessed $items',
+              ),
+              FilledButton(
+                onPressed: onStart,
+                child: const Text('Start review'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NextActionsCard extends StatelessWidget {
+  const _NextActionsCard({
+    required this.tasks,
+    required this.contextsByTask,
+    required this.filter,
+    required this.onOpenTask,
+  });
+
+  final List<Task> tasks;
+  final Map<String, List<Context>> contextsByTask;
+  final Widget filter;
+  final OpenTask onOpenTask;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    label: 'Next Actions',
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 12,
+                children: [const SectionTitle('Next Actions'), filter],
+              ),
+            ),
+            if (tasks.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'No next actions. Mark a task as Next Action to see it here.',
+                ),
+              ),
+            for (final task in tasks) _buildTask(task),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildTask(Task task) {
+    final dueDate = task.dueDate;
+    final badges = [
+      for (final item in contextsByTask[task.id] ?? const <Context>[])
+        LabelBadge(Icons.alternate_email, item.name),
+      if (dueDate != null)
+        LabelBadge(Icons.event, 'Due ${formatDateTime(dueDate)}'),
+    ];
+    return ListTile(
+      key: ValueKey(task.id),
+      onTap: () => onOpenTask(task.id),
+      title: Text(task.title),
+      subtitle: badges.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(spacing: 8, runSpacing: 8, children: badges),
+            ),
+      trailing: const Icon(Icons.chevron_right),
+    );
+  }
 }
 
 class _FocusAreaCard extends StatelessWidget {

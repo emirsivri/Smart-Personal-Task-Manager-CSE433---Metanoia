@@ -23,6 +23,7 @@ Grup Üyeleri:
 ├── client/                    # Flutter istemci uygulaması
 ├── server/                    # Spring Boot senkronizasyon sunucusu
 └── docs/
+    ├── progress.md            # Faz bazlı ilerleme özeti ve manuel test rehberi
     ├── roadmap.md             # Faz faz (Phase 0–5) uygulama ve test planı
     ├── spec/                  # Kodlama için yapılandırılmış teknik spesifikasyonlar
     │   ├── architecture.md

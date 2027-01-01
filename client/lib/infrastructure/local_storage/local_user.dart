@@ -1,6 +1,10 @@
 import 'package:sptm_client/infrastructure/local_storage/local_database.dart';
 import 'package:uuid/uuid.dart';
 
+/// The email address of the placeholder account. Its reserved domain can never
+/// belong to a real account.
+const localUserEmail = 'local@sptm.invalid';
+
 /// Returns the id of the user who owns the data in [database], creating the
 /// account on first use, so that the app works offline without registering.
 ///
@@ -23,8 +27,7 @@ Future<String> ensureLocalUser(
         UserAccountsCompanion.insert(
           id: id,
           name: 'Local user',
-          // The reserved domain can never belong to a real account.
-          email: 'local@sptm.invalid',
+          email: localUserEmail,
           authProvider: 'LOCAL',
           updatedAt: clock(),
         ),

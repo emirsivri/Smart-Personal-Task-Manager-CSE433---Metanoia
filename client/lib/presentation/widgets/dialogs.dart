@@ -1,13 +1,19 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 
 /// Returns what to tell the user about [error]. Errors that no facade is meant
 /// to throw are reported as well.
 String describeError(Object error, StackTrace stackTrace) {
   switch (error) {
     case MissionException(:final message) ||
+        GtdException(:final message) ||
+        ProgressException(:final message) ||
+        WeeklyReviewException(:final message) ||
         TaskException(:final message) ||
         NoPendingSuggestionException(:final message):
       return message;
@@ -76,4 +82,23 @@ Future<bool> confirm(
     ),
   );
   return confirmed ?? false;
+}
+
+/// Deletes [task] if the user confirms it.
+Future<void> deleteTask(
+  BuildContext context,
+  TaskManager taskManager,
+  Task task,
+) async {
+  final confirmed = await confirm(
+    context,
+    title: 'Delete task?',
+    message:
+        '"${task.title}" will be deleted with its subtasks and checklist. '
+        'This cannot be undone.',
+    action: 'Delete',
+  );
+  if (confirmed && context.mounted) {
+    await runAction(context, () => taskManager.deleteTask(task.id));
+  }
 }

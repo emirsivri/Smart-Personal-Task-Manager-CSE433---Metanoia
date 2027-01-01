@@ -15,6 +15,10 @@ void main() {
   late TaskRepository tasks;
   late SubtaskRepository subtasks;
   late ChecklistItemRepository checklistItems;
+  late InboxItemRepository inboxItems;
+  late ContextRepository contexts;
+  late TaskContextRepository taskContexts;
+  late TimeSpentEntryRepository timeEntries;
 
   setUp(() {
     DateTime clock() => now;
@@ -25,6 +29,10 @@ void main() {
     tasks = TaskRepository(database, changeLog, clock: clock);
     subtasks = SubtaskRepository(database, changeLog, clock: clock);
     checklistItems = ChecklistItemRepository(database, changeLog, clock: clock);
+    inboxItems = InboxItemRepository(database, changeLog, clock: clock);
+    contexts = ContextRepository(database, changeLog, clock: clock);
+    taskContexts = TaskContextRepository(database, changeLog, clock: clock);
+    timeEntries = TimeSpentEntryRepository(database, changeLog, clock: clock);
   });
 
   tearDown(() => database.close());
@@ -136,6 +144,40 @@ void main() {
         toJson: (record) => record.toJson(),
       );
     });
+
+    test('TimeSpentEntry', () async {
+      await insertUserAndMission(database);
+      await database.into(database.tasks).insert(task('t1'));
+      await checkSaveAndDelete(
+        timeEntries,
+        record: timeSpentEntry('e1', 't1'),
+        id: 'e1',
+        tableName: 'time_spent_entry',
+        toJson: (record) => record.toJson(),
+      );
+    });
+
+    test('InboxItem', () async {
+      await insertUser(database);
+      await checkSaveAndDelete(
+        inboxItems,
+        record: inboxItem('i1'),
+        id: 'i1',
+        tableName: 'inbox_item',
+        toJson: (record) => record.toJson(),
+      );
+    });
+
+    test('Context', () async {
+      await insertUser(database);
+      await checkSaveAndDelete(
+        contexts,
+        record: contextRecord('home'),
+        id: 'home',
+        tableName: 'context',
+        toJson: (record) => record.toJson(),
+      );
+    });
   });
 
   test('payloads use the SQL column names and plain JSON values', () async {
@@ -225,6 +267,7 @@ void main() {
     test('a failing task deletion leaves its children alone', () async {
       await tasks.save(task('t1'));
       await subtasks.save(subtask('s1', 't1'));
+      await timeEntries.save(timeSpentEntry('e1', 't1'));
       await clearOutbox();
       await database.customStatement(
         'CREATE TRIGGER fail_task BEFORE UPDATE ON task '
@@ -235,6 +278,7 @@ void main() {
 
       expect(await tasks.findById('t1'), isNotNull);
       expect(await subtasks.findById('s1'), isNotNull);
+      expect(await timeEntries.findById('e1'), isNotNull);
       expect(await outbox(), isEmpty);
     });
   });
@@ -245,6 +289,7 @@ void main() {
       await tasks.save(task('t$id'));
       await subtasks.save(subtask('s$id', 't$id'));
       await checklistItems.save(checklistItem('c$id', 't$id'));
+      await timeEntries.save(timeSpentEntry('e$id', 't$id'));
     }
     await clearOutbox();
 
@@ -253,13 +298,228 @@ void main() {
     expect((await tasks.findAll()).single.id, 't2');
     expect((await subtasks.findAll()).single.id, 's2');
     expect((await checklistItems.findAll()).single.id, 'c2');
+    expect((await timeEntries.findAll()).single.id, 'e2');
     expect(await outbox(), [
       'DELETE subtask/s1',
       'DELETE checklist_item/c1',
+      'DELETE time_spent_entry/e1',
       'DELETE task/t1',
     ]);
     final child = await subtasks.findById('s1', includeDeleted: true);
     expect(child?.updatedAt, now);
+  });
+
+  group('TaskContextRepository', () {
+    setUp(() async {
+      await insertUserAndMission(database);
+      for (final id in ['t1', 't2']) {
+        await tasks.save(task(id));
+      }
+      await contexts.save(contextRecord('home'));
+      await contexts.save(contextRecord('work', name: '@work'));
+      await clearOutbox();
+    });
+
+    Future<void> assign(String taskId, String contextId) => taskContexts.assign(
+      taskId: taskId,
+      contextId: contextId,
+      ownerId: ownerId,
+    );
+
+    Future<TaskContextRecord> storedLink() =>
+        database.select(database.taskContexts).getSingle();
+
+    test('assigns and finds links in both directions', () async {
+      await assign('t1', 'work');
+      await assign('t1', 'home');
+      await assign('t2', 'home');
+
+      expect(await taskContexts.findContextIdsForTask('t1'), ['home', 'work']);
+      expect(await taskContexts.findTaskIdsForContext('home'), ['t1', 't2']);
+      expect(await taskContexts.findContextIdsByTask(ownerId), {
+        't1': {'home', 'work'},
+        't2': {'home'},
+      });
+      expect(await taskContexts.findContextIdsByTask(otherOwnerId), isEmpty);
+      expect(await outbox(), [
+        'UPSERT task_context/t1:work',
+        'UPSERT task_context/t1:home',
+        'UPSERT task_context/t2:home',
+      ]);
+      final payload = (await changeLog.pending()).first.payload;
+      expect(payload, {
+        'task_id': 't1',
+        'context_id': 'work',
+        'owner_id': ownerId,
+        'updated_at': now.toIso8601String(),
+        'version': 0,
+        'deleted': false,
+      });
+    });
+
+    test('only logs actual changes', () async {
+      await assign('t1', 'home');
+      await assign('t1', 'home');
+      await taskContexts.unassign(taskId: 't1', contextId: 'home');
+      await taskContexts.unassign(taskId: 't1', contextId: 'home');
+      await taskContexts.unassign(taskId: 't2', contextId: 'home');
+
+      expect(await taskContexts.findContextIdsForTask('t1'), isEmpty);
+      expect(await taskContexts.findTaskIdsForContext('home'), isEmpty);
+      expect((await storedLink()).deleted, isTrue);
+      expect(await outbox(), [
+        'UPSERT task_context/t1:home',
+        'DELETE task_context/t1:home',
+      ]);
+      expect((await changeLog.pending()).last.payload['deleted'], true);
+    });
+
+    test('revives a deleted link based on its server version', () async {
+      await assign('t1', 'home');
+      await database
+          .update(database.taskContexts)
+          .write(const TaskContextsCompanion(version: Value(5)));
+      await taskContexts.unassign(taskId: 't1', contextId: 'home');
+
+      await assign('t1', 'home');
+
+      expect((await storedLink()).deleted, isFalse);
+      expect(
+        [for (final change in await changeLog.pending()) change.baseVersion],
+        [0, 5, 5],
+      );
+    });
+
+    test('a failing outbox write undoes the change', () async {
+      await assign('t1', 'home');
+      await database.customStatement('DROP TABLE change_log');
+
+      await expectLater(assign('t2', 'home'), throwsA(isA<SqliteException>()));
+      await expectLater(
+        taskContexts.unassign(taskId: 't1', contextId: 'home'),
+        throwsA(isA<SqliteException>()),
+      );
+
+      expect(await taskContexts.findTaskIdsForContext('home'), ['t1']);
+    });
+
+    test('deleting a task deletes its own links only', () async {
+      await assign('t1', 'home');
+      await assign('t1', 'work');
+      await assign('t2', 'home');
+      await clearOutbox();
+
+      await tasks.delete('t1');
+
+      expect(await taskContexts.findContextIdsForTask('t1'), isEmpty);
+      expect(await taskContexts.findTaskIdsForContext('home'), ['t2']);
+      expect(await contexts.findAll(), hasLength(2));
+      expect(await outbox(), [
+        'DELETE task_context/t1:home',
+        'DELETE task_context/t1:work',
+        'DELETE task/t1',
+      ]);
+    });
+
+    test('a failing task deletion keeps the links', () async {
+      await assign('t1', 'home');
+      await clearOutbox();
+      await database.customStatement(
+        'CREATE TRIGGER fail_task BEFORE UPDATE ON task '
+        "BEGIN SELECT RAISE(ABORT, 'fail'); END",
+      );
+
+      await expectLater(tasks.delete('t1'), throwsA(isA<SqliteException>()));
+
+      expect(await taskContexts.findContextIdsForTask('t1'), ['home']);
+      expect(await outbox(), isEmpty);
+    });
+  });
+
+  test('TimeSpentEntries are filtered by owner, task and day', () async {
+    await insertUserAndMission(database);
+    await insertOtherUser(database);
+    for (final id in ['t1', 't2']) {
+      await tasks.save(task(id));
+    }
+    for (final (id, taskId, day) in [
+      ('a', 't1', 28),
+      ('b', 't1', 30),
+      ('c', 't2', 29),
+      ('d', 't1', 31),
+    ]) {
+      await timeEntries.save(
+        timeSpentEntry(id, taskId, date: DateTime.utc(2026, 12, day)),
+      );
+    }
+    await timeEntries.save(timeSpentEntry('e', 't1', owner: otherOwnerId));
+
+    Future<List<String>> ids({
+      String? taskId,
+      DateTime? from,
+      DateTime? to,
+    }) async => [
+      for (final entry in await timeEntries.findAll(
+        filter: TimeSpentEntryRecordFilter(
+          ownerId: ownerId,
+          taskId: taskId,
+          fromDate: from,
+          toDate: to,
+        ),
+      ))
+        entry.id,
+    ];
+
+    expect(await ids(), ['d', 'b', 'c', 'a']);
+    expect(await ids(taskId: 't1'), ['d', 'b', 'a']);
+    // Both bounds are inclusive, whatever their time of day.
+    expect(
+      await ids(from: DateTime(2026, 12, 29, 23), to: DateTime(2026, 12, 30)),
+      ['b', 'c'],
+    );
+    expect(await ids(taskId: 't1', from: DateTime.utc(2026, 12, 30)), [
+      'd',
+      'b',
+    ]);
+    expect(await ids(to: DateTime.utc(2026, 12, 27)), isEmpty);
+  });
+
+  test('InboxItems are filtered by owner and state, oldest first', () async {
+    await insertUser(database);
+    await insertOtherUser(database);
+    await inboxItems.save(
+      inboxItem('a', capturedOn: createdAt.add(const Duration(hours: 1))),
+    );
+    await inboxItems.save(inboxItem('b'));
+    await inboxItems.save(inboxItem('c', processed: true));
+    await inboxItems.save(inboxItem('d', owner: otherOwnerId));
+
+    Future<List<String>> ids({required bool unprocessedOnly}) async => [
+      for (final item in await inboxItems.findAll(
+        filter: InboxItemRecordFilter(
+          ownerId: ownerId,
+          unprocessedOnly: unprocessedOnly,
+        ),
+      ))
+        item.id,
+    ];
+
+    expect(await ids(unprocessedOnly: true), ['b', 'a']);
+    expect(await ids(unprocessedOnly: false), ['b', 'c', 'a']);
+  });
+
+  test('Contexts are filtered by owner and ordered by name', () async {
+    await insertUser(database);
+    await insertOtherUser(database);
+    await contexts.save(contextRecord('1', name: '@work'));
+    await contexts.save(contextRecord('2', name: '@Phone'));
+    await contexts.save(contextRecord('3'));
+    await contexts.save(contextRecord('4', owner: otherOwnerId));
+
+    expect(
+      [for (final c in await contexts.findAll(filter: ownerId)) c.name],
+      ['@home', '@Phone', '@work'],
+    );
   });
 
   group('MissionRepository versions', () {

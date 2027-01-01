@@ -7,8 +7,6 @@ import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
 
 import '../../support/records.dart';
 
-const otherOwnerId = '00000000-0000-4000-8000-000000000002';
-
 /// Records every task it is notified about.
 class RecordingListener implements TaskChangedListener {
   final received = <Task>[];

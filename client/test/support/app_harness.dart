@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/app/app.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
+import 'package:sptm_client/application/progress_tracking/progress_tracking.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
+import 'package:sptm_client/application/weekly_review/weekly_review.dart';
 import 'package:sptm_client/infrastructure/local_storage/local_storage.dart';
 
 const wideWindow = Size(1280, 900);
@@ -36,6 +39,9 @@ class AppHarness {
 
   MissionManager get missions => services.missionManager;
   TaskManager get tasks => services.taskManager;
+  GTDService get gtd => services.gtdService;
+  ProgressService get progress => services.progressService;
+  WeeklyReviewService get review => services.weeklyReviewService;
   PrioritizationService get prioritization => services.prioritizationService;
 
   Future<void> tap(Finder finder) async {
@@ -54,13 +60,35 @@ class AppHarness {
     await tester.pumpAndSettle();
   }
 
-  /// Opens one of the four main views.
-  Future<void> goTo(String destination) => tap(
-    find.descendant(
-      of: find.byWidgetPredicate(
-        (widget) => widget is NavigationRail || widget is NavigationBar,
+  /// Opens one of the main views. Their labels may end in a count.
+  Future<void> goTo(String destination) async {
+    final isWide = find.byType(NavigationRail).evaluate().isNotEmpty;
+    if (!isWide) {
+      await tap(find.byTooltip('Open navigation menu'));
+    }
+    await tap(
+      find.descendant(
+        of: find.byType(isWide ? NavigationRail : NavigationDrawer),
+        matching: find.textContaining(destination),
       ),
-      matching: find.text(destination),
+    );
+  }
+
+  /// The number of InboxItems as shown next to the navigation.
+  Finder inboxCount(int count) =>
+      find.byType(NavigationRail).evaluate().isNotEmpty
+      ? find.text('Inbox ($count)')
+      : find.widgetWithText(Badge, '$count');
+
+  /// Opens the form for a new task.
+  Future<void> newTask() => tap(
+    find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && widget.data == 'New Task' ||
+            widget is Tooltip && widget.message == 'New Task',
+      ),
     ),
   );
 
@@ -89,6 +117,8 @@ Future<Task> createTask(
   String? focusAreaId,
   CoveyQuadrant? quadrant,
   TaskStatus status = TaskStatus.notStarted,
+  bool nextAction = false,
+  List<String> contextIds = const [],
 }) async {
   final statement = await services.missionManager.getCurrentMissionStatement();
   final manager = services.taskManager;
@@ -103,6 +133,12 @@ Future<Task> createTask(
   );
   if (quadrant != null) {
     task = await manager.setQuadrant(task.id, quadrant);
+  }
+  if (nextAction) {
+    task = await manager.setNextAction(task.id, true);
+  }
+  for (final id in contextIds) {
+    await services.gtdService.assignContext(task.id, id);
   }
   if (status == TaskStatus.completed) {
     task = await manager.changeStatus(task.id, TaskStatus.inProgress);

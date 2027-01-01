@@ -44,16 +44,16 @@ Follow this phased plan in order. Each phase aligns with RAD v1.1 priorities (Hi
 ---
 
 ## Phase 2 — GTD Workflow, Progress Tracking & Weekly Review (RAD Medium & Low Priority: FR-4, FR-6, FR-7, FR-8)
-- [ ] **2.1 `GTDWorkflow` (FR-4 / UC-4)**:
+- [x] **2.1 `GTDWorkflow` (FR-4 / UC-4)**:
   - `GTDService` facade, `InboxItem`, `Context`, `InboxRepository`, `ContextRepository`.
   - Single-field quick capture, convert InboxItem to Task, delete non-actionable items, custom Context creation (unique per user), Next Actions filtering (excluding Deferred/Completed/Archived).
   - `InboxView` + global `+ Capture` action + Dashboard Next Actions card with Context filter.
-- [ ] **2.2 `ProgressTracking` (FR-6, FR-7 / UC-6)**:
+- [x] **2.2 `ProgressTracking` (FR-6, FR-7 / UC-6)**:
   - `ProgressService` facade, `TimeSpentEntry`, `ProgressCalculator`, `ReportGenerator`, `ProgressReport`.
   - Subscribe to `TaskManager` via `TaskChangedListener` (Observer).
   - Enforce `durationMinutes > 0`, checklist completion %, Focus Area & Mission progress (including archived completed tasks), Day/Week/Month reports.
   - `ReportsView` (charts + period switcher) and Time Spent editor inside `TaskFormView`.
-- [ ] **2.3 `WeeklyReview` (FR-8 / UC-7)**:
+- [x] **2.3 `WeeklyReview` (FR-8 / UC-7)**:
   - `WeeklyReviewService` facade, `WeeklyReviewSession`, `ReviewReminderScheduler`.
   - Orchestrate `GTDService`, `TaskManager`, `ProgressService`, `MissionManager`, and user review schedule.
   - Enforce 4-step guided flow, postpone keeps reminder visible, finish records `lastReviewAt` and reschedules.

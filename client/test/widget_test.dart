@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sptm_client/app/app.dart';
@@ -62,13 +63,18 @@ void main() {
     expect(find.text('The app could not be started.'), findsOneWidget);
   });
 
-  for (final (name, window, navigation) in [
-    ('wide', wideWindow, NavigationRail),
-    ('narrow', phoneWindow, NavigationBar),
-    ('840 px wide', const Size(840, 700), NavigationRail),
-    ('839 px wide', const Size(839, 700), NavigationBar),
+  for (final (window, hasSidebar) in [
+    (wideWindow, true),
+    (const Size(840, 700), true),
+    // A phone in landscape: the sidebar has to scroll.
+    (const Size(844, 390), true),
+    (const Size(839, 700), false),
+    (phoneWindow, false),
   ]) {
-    testWidgets('a $name window navigates with a $navigation', (tester) async {
+    final navigation = hasSidebar ? 'sidebar' : 'drawer';
+    testWidgets('a window of $window navigates with a $navigation', (
+      tester,
+    ) async {
       final app = await AppHarness.start(
         tester,
         window: window,
@@ -78,18 +84,64 @@ void main() {
           await createTask(services, 'Run', focusAreaId: area.id);
         },
       );
-      expect(find.byType(navigation), findsOneWidget);
+      expect(
+        find.byType(NavigationRail),
+        hasSidebar ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.byTooltip('Open navigation menu'),
+        hasSidebar ? findsNothing : findsOneWidget,
+      );
 
+      await app.goTo('Inbox');
+      expect(find.text('Your Inbox is empty.'), findsOneWidget);
       await app.goTo('Task List');
       expect(find.text('Search tasks'), findsOneWidget);
       await app.goTo('Covey View');
       expect(find.text('Q1: Urgent and Important'), findsOneWidget);
+      await app.goTo('Reports');
+      expect(find.text('Overall mission'), findsOneWidget);
+      await app.goTo('Weekly Review');
+      expect(find.text('Start Weekly Review'), findsOneWidget);
       await app.goTo('Mission Statement');
       expect(find.text('Version history'), findsOneWidget);
       await app.goTo('Dashboard');
       expect(find.text('Task Summary'), findsOneWidget);
-      await app.tapText('New Task');
+      await app.newTask();
       expect(find.text('Save Task'), findsOneWidget);
     });
   }
+
+  testWidgets('the drawer of a narrow phone shows every label on one line', (
+    tester,
+  ) async {
+    await AppHarness.start(
+      tester,
+      window: const Size(320, 640),
+      prepare: (services) => services.gtdService.captureInboxItem('Call Sam'),
+    );
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+
+    for (final label in [
+      'Dashboard',
+      'Inbox (1)',
+      'Task List',
+      'Covey View',
+      'Reports',
+      'Weekly Review',
+      'Mission Statement',
+    ]) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(NavigationDrawer),
+          matching: find.text(label),
+        ),
+      );
+      final lines = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: label.length),
+      );
+      expect({for (final line in lines) line.top}, hasLength(1), reason: label);
+    }
+  });
 }

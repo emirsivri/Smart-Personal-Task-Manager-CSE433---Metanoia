@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/mission_management/mission_management.dart';
 import 'package:sptm_client/application/prioritization/prioritization.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
@@ -9,6 +10,8 @@ typedef _TaskListData = ({
   MissionStatement? statement,
   List<FocusArea> focusAreas,
   List<Task> tasks,
+  List<Context> contexts,
+  Map<String, List<Context>> contextsByTask,
 });
 
 /// Lists, filters and manages the tasks (UC-2).
@@ -18,6 +21,7 @@ class TaskListView extends StatefulWidget {
     required this.missionManager,
     required this.taskManager,
     required this.prioritizationService,
+    required this.gtdService,
     required this.onOpenTask,
     required this.onOpenMission,
     this.initialFocusAreaId,
@@ -26,6 +30,7 @@ class TaskListView extends StatefulWidget {
   final MissionManager missionManager;
   final TaskManager taskManager;
   final PrioritizationService prioritizationService;
+  final GTDService gtdService;
   final OpenTask onOpenTask;
   final VoidCallback onOpenMission;
   final String? initialFocusAreaId;
@@ -36,6 +41,7 @@ class TaskListView extends StatefulWidget {
 
 class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
   late String? _focusAreaId = widget.initialFocusAreaId;
+  String? _contextId;
   TaskStatus? _status;
   DateTime? _dueBefore;
   var _showArchived = false;
@@ -45,6 +51,9 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
   TaskManager get observedTasks => widget.taskManager;
 
   @override
+  GTDService get observedGtd => widget.gtdService;
+
+  @override
   Future<_TaskListData> load() async => (
     statement: await widget.missionManager.getCurrentMissionStatement(),
     focusAreas: sortFocusAreas(await widget.missionManager.getFocusAreas()),
@@ -52,12 +61,15 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
       await widget.taskManager.findTasks(
         TaskFilter(
           focusAreaId: _focusAreaId,
+          contextId: _contextId,
           status: _status,
           dueBefore: _dueBefore,
           includeArchived: _showArchived,
         ),
       ),
     ),
+    contexts: await widget.gtdService.getContexts(),
+    contextsByTask: await widget.gtdService.getContextsByTask(),
   );
 
   void _filter(VoidCallback change) {
@@ -74,20 +86,6 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
     );
     if (date != null && mounted) {
       _filter(() => _dueBefore = date);
-    }
-  }
-
-  Future<void> _delete(Task task) async {
-    final confirmed = await confirm(
-      context,
-      title: 'Delete task?',
-      message:
-          '"${task.title}" will be deleted with its subtasks and checklist. '
-          'This cannot be undone.',
-      action: 'Delete',
-    );
-    if (confirmed && mounted) {
-      await runAction(context, () => widget.taskManager.deleteTask(task.id));
     }
   }
 
@@ -128,7 +126,7 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
                   onOpenMission: widget.onOpenMission,
                   compact: true,
                 ),
-                _buildFilters(data.focusAreas),
+                _buildFilters(data),
               ],
             ),
           ),
@@ -145,20 +143,20 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
           sliver: SliverList.separated(
             itemCount: tasks.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (_, index) =>
-                _buildTask(tasks[index], data.focusAreas),
+            itemBuilder: (_, index) => _buildTask(tasks[index], data),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildTask(Task task, List<FocusArea> focusAreas) {
+  Widget _buildTask(Task task, _TaskListData data) {
     final manager = widget.taskManager;
     return TaskCard(
       key: ValueKey(task.id),
       task: task,
-      linkLabel: linkLabel(task, focusAreas),
+      linkLabel: linkLabel(task, data.focusAreas),
+      contexts: data.contextsByTask[task.id] ?? const [],
       nextStatuses: manager.allowedNextStatuses(task),
       onOpen: () => widget.onOpenTask(task.id),
       onChangeStatus: (status) =>
@@ -167,11 +165,11 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
           ? null
           : () => classifyTask(context, widget.prioritizationService, task),
       onArchive: manager.canArchive(task) ? () => _archive(task) : null,
-      onDelete: () => _delete(task),
+      onDelete: () => deleteTask(context, manager, task),
     );
   }
 
-  Widget _buildFilters(List<FocusArea> focusAreas) {
+  Widget _buildFilters(_TaskListData data) {
     final dueBefore = _dueBefore;
     return Wrap(
       spacing: 12,
@@ -200,7 +198,7 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
             ),
             items: [
               const DropdownMenuItem(child: Text('All')),
-              for (final area in focusAreas)
+              for (final area in data.focusAreas)
                 DropdownMenuItem(
                   value: area.id,
                   child: Text(area.name, overflow: TextOverflow.ellipsis),
@@ -208,6 +206,11 @@ class _TaskListViewState extends LoadedState<TaskListView, _TaskListData> {
             ],
             onChanged: (id) => _filter(() => _focusAreaId = id),
           ),
+        ),
+        ContextFilter(
+          contexts: data.contexts,
+          selectedId: _contextId,
+          onChanged: (id) => _filter(() => _contextId = id),
         ),
         SizedBox(
           width: 160,

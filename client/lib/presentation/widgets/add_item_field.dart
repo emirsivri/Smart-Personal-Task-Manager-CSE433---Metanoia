@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sptm_client/application/gtd_workflow/gtd_workflow.dart';
 import 'package:sptm_client/application/task_management/task_management.dart';
-import 'package:sptm_client/presentation/widgets/widgets.dart';
+import 'package:sptm_client/presentation/widgets/dialogs.dart';
 
 /// A text field for appending one item after the other to a list.
 class AddItemField extends StatefulWidget {
@@ -47,6 +48,10 @@ class _AddItemFieldState extends State<AddItemField> {
       } on TaskValidationException {
         if (mounted) {
           setState(() => _error = 'Enter a text.');
+        }
+      } on GtdValidationException catch (error) {
+        if (mounted) {
+          setState(() => _error = error.message);
         }
       }
     });
